@@ -827,6 +827,42 @@
   border-radius: 8px;
 }
 
+.track-record-video {
+  margin: 1.25rem 0 0;
+}
+
+.track-record-video__title {
+  margin: 0 0 0.65rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.track-record-video__caption {
+  margin: 0.65rem 0 0;
+  font-size: 0.9rem;
+}
+
+.embed-video {
+  position: relative;
+  width: 100%;
+  padding-bottom: 56.25%;
+  height: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #000;
+}
+
+.embed-video iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
 .video-slots {
   display: grid;
   gap: 1rem;

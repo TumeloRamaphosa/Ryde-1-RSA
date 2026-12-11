@@ -151,27 +151,75 @@
     document.querySelector(".studbot-with-video")?.classList.remove("is-playing");
   }
 
+  function isYoutubeEmbedUrl(url) {
+    return /youtube-nocookie\.com\/embed|youtube\.com\/embed/i.test(url);
+  }
+
   function setupVideos(root) {
     const v1 = cfg.VIDEO_1_URL && String(cfg.VIDEO_1_URL).trim();
     const v2 = cfg.VIDEO_2_URL && String(cfg.VIDEO_2_URL).trim();
+    const cards = root.querySelectorAll(".video-card");
+    const slots = root.querySelector(".video-slots");
 
     function attach(videoEl, posterEl, url) {
       if (!videoEl) return;
-      if (url) {
-        videoEl.src = url;
-        if (posterEl) posterEl.hidden = true;
-        videoEl.hidden = false;
-      } else {
-        videoEl.hidden = true;
-        if (posterEl) posterEl.hidden = false;
-      }
+      videoEl.src = url;
+      if (posterEl) posterEl.hidden = true;
+      videoEl.hidden = false;
       videoEl.addEventListener("play", () => onVideoPlay(videoEl.id === "studbot-video-1" ? 1 : 2));
       videoEl.addEventListener("pause", onVideoPause);
       videoEl.addEventListener("ended", onVideoPause);
     }
 
-    attach(els.video1, els.poster1, v1);
-    attach(els.video2, els.poster2, v2);
+    function mountEmbedIframe(card, url, iframeTitle) {
+      if (!card) return;
+      let wrap = card.querySelector(".embed-video");
+      if (!wrap) {
+        card.innerHTML = "";
+        wrap = document.createElement("div");
+        wrap.className = "embed-video";
+        const iframe = document.createElement("iframe");
+        iframe.loading = "lazy";
+        iframe.title = iframeTitle;
+        iframe.allow =
+          "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+        iframe.allowFullscreen = true;
+        iframe.referrerPolicy = "strict-origin-when-cross-origin";
+        iframe.src = url;
+        wrap.appendChild(iframe);
+        card.appendChild(wrap);
+      }
+      card.hidden = false;
+    }
+
+    const card1 = cards[0];
+    const card2 = cards[1];
+
+    if (card1) {
+      if (v1 && isYoutubeEmbedUrl(v1)) {
+        card1.hidden = true;
+      } else if (v1) {
+        card1.hidden = false;
+        attach(els.video1, els.poster1, v1);
+      } else {
+        card1.hidden = true;
+      }
+    }
+
+    if (card2) {
+      if (!v2) {
+        card2.hidden = true;
+      } else if (isYoutubeEmbedUrl(v2)) {
+        mountEmbedIframe(card2, v2, "Studex partnership video");
+      } else {
+        card2.hidden = false;
+        attach(els.video2, els.poster2, v2);
+      }
+    }
+
+    if (slots && cards.length && Array.from(cards).every((c) => c.hidden)) {
+      slots.hidden = true;
+    }
   }
 
   function renderChips(container) {

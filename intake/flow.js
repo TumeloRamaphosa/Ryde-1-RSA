@@ -343,6 +343,19 @@
     navigator.clipboard.writeText(text).catch(() => {});
   }
 
+  function isYoutubeEmbedUrl(url) {
+    return /youtube-nocookie\.com\/embed|youtube\.com\/embed/i.test(url);
+  }
+
+  function initTrackRecordVideo() {
+    const url = cfg.VIDEO_1_URL && String(cfg.VIDEO_1_URL).trim();
+    const block = document.getElementById("track-record-video");
+    const iframe = document.getElementById("track-record-video-iframe");
+    if (!block || !iframe || !url || !isYoutubeEmbedUrl(url)) return;
+    iframe.src = url;
+    block.hidden = false;
+  }
+
   function initMembershipLockIn() {
     const offer = document.getElementById("lock-disc-line");
     if (!offer) return;
@@ -512,6 +525,7 @@
 
     setupPaymentGate();
     initClientJourney();
+    initTrackRecordVideo();
     initMembershipLockIn();
     renderPartnerWall();
     initStartMech();

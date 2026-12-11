@@ -6,7 +6,7 @@
 const INTAKE_CONFIG = {
   SHOW_PAYMENT: false,
   CHAT_ENABLED: false,
-  VIDEO_1_URL: "",
+  VIDEO_1_URL: "https://www.youtube-nocookie.com/embed/DM79Iog_ZF8",
   VIDEO_2_URL: "",
   /**
    * Ecosystem wall placeholders only — no cleared partner names or logo URLs in repo.
