@@ -11,6 +11,10 @@ Single continuous-scroll client journey. **No backend**, no cookies, no analytic
 | Param | Purpose |
 | --- | --- |
 | `name` | Greeting (default `Guest`) |
+| `hotel` | Stay / hotel line on journey timeline |
+| `until` | Stay-through date or text |
+| `day1`, `day2`, `day3` | Free-text lines for yesterday / today / next days |
+| `driver` | Driver first name on driver card |
 | `zar` | Amount due in rand |
 | `inv` | Invoice date text |
 | `svc` | Service description |

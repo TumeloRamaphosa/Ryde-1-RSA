@@ -32,7 +32,9 @@
       "section-global-markets":
         "Hello " +
         name +
-        ". Welcome to Studex Global Markets — a permanent virtual trade floor for international business, with a shared ecosystem, your private agent workspace, and Studex Super Agents that learn your business.",
+        ". Welcome to Studex Global Markets — a shared trade floor, your private AI workspace, and eight Super Agents for continuous specialist support.",
+      "section-client-journey":
+        "Your visit timeline covers arrival, today's activities, the rest of your stay with rides, and settlement in the payment section. Your driver card shows who is assigned — Sandton rides are included in your package.",
       "section-studbot":
         "StudBot is Studex's business agent: persistent business memory and an agent OS with approvals. You can partner through a pilot, integration, or revenue share — terms to be agreed with your host.",
       "section-talk-studbot":

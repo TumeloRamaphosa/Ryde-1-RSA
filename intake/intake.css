@@ -168,6 +168,69 @@
   color: var(--muted);
 }
 
+.visit-timeline {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.visit-timeline__item {
+  padding: 0.7rem 0.75rem;
+  border-left: 3px solid var(--gold);
+  background: rgba(5, 5, 5, 0.45);
+  border-radius: 0 10px 10px 0;
+}
+
+.visit-timeline__title {
+  margin: 0 0 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.visit-timeline__meta {
+  margin: 0 0 0.25rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.visit-timeline__body {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.driver-card {
+  margin-top: 1rem;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(227, 178, 60, 0.06);
+}
+
+.driver-card__title {
+  margin: 0 0 0.35rem;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--orange);
+}
+
+.driver-card__name {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.driver-card__note {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
 .pay-test-toggle {
   display: flex;
   gap: 0.5rem;

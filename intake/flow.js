@@ -23,6 +23,12 @@
     inv: q("inv", "—"),
     svc: q("svc", "—"),
     lunch: q("lunch", "Your host will confirm your next engagement"),
+    hotel: q("hotel", "Your hotel"),
+    until: q("until", "Details shared by your host"),
+    day1: q("day1", "Details shared by your host"),
+    day2: q("day2", "Details shared by your host"),
+    day3: q("day3", "Details shared by your host"),
+    driver: q("driver", "Your driver"),
   };
 
   const els = {};
@@ -227,6 +233,21 @@
     }
   }
 
+  function initClientJourney() {
+    const map = {
+      "journey-hotel": client.hotel,
+      "journey-until": client.until,
+      "journey-day1": client.day1,
+      "journey-day2": client.day2,
+      "journey-day3": client.day3,
+      "journey-driver": client.driver,
+    };
+    Object.keys(map).forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = map[id];
+    });
+  }
+
   function initStartMech() {
     const form = document.getElementById("startmech-form");
     const success = document.getElementById("startmech-success");
@@ -305,6 +326,7 @@
     if (els.lunchText) els.lunchText.textContent = client.lunch;
 
     setupPaymentGate();
+    initClientJourney();
     renderPartnerWall();
     initStartMech();
     initReveal();
