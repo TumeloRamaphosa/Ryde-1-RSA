@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="StudEx client welcome. Your VIP arrival and meet-and-greet project with our team."
+    />
+    <title>StudEx, Welcome</title>
+    <link rel="stylesheet" href="../pay/vendor/fonts/fonts.css" />
+    <link rel="stylesheet" href="welcome.css" />
+  </head>
+  <body>
+    <canvas id="starfield" aria-hidden="true"></canvas>
+
+    <div class="page">
+      <header class="brand-block">
+        <div class="logo-wrap">
+          <img
+            class="hero-logo"
+            src="assets/studex-logo.png"
+            alt="StudEx Global Markets"
+            width="220"
+            height="147"
+          />
+        </div>
+        <p class="brand-name">StudEx Global Markets</p>
+        <p class="brand-tagline">Arrival assistance and VIP transfer</p>
+      </header>
+
+      <section class="hero" aria-labelledby="hero-greeting">
+        <p class="kicker">Client welcome</p>
+        <h1 id="hero-greeting" class="display-title">Welcome</h1>
+        <p class="display-headline">Your arrivals, <span class="text-accent">handled</span>.</p>
+        <p class="hero__lead">
+          We are glad to be working with
+          <span id="hero-business" class="hero__business">your business</span>
+          on a warmer, smoother VIP arrival experience, from first booking to meet-and-greet on the ground.
+        </p>
+      </section>
+
+      <section class="brain-section" aria-labelledby="brain-heading">
+        <h2 id="brain-heading" class="sr-only">Service map</h2>
+        <svg
+          class="constellation"
+          viewBox="0 0 400 400"
+          role="img"
+          aria-labelledby="brain-heading brain-caption"
+        >
+          <defs>
+            <radialGradient id="coreGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#f08a3c" />
+              <stop offset="100%" stop-color="#e3b23c" />
+            </radialGradient>
+            <linearGradient id="linkGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#e3b23c" stop-opacity="0.2" />
+              <stop offset="50%" stop-color="#f08a3c" stop-opacity="0.65" />
+              <stop offset="100%" stop-color="#3db8a9" stop-opacity="0.35" />
+            </linearGradient>
+          </defs>
+          <g class="star-dots" opacity="0.7">
+            <circle class="star-dot" cx="48" cy="92" r="1.2" />
+            <circle class="star-dot" cx="352" cy="74" r="1" />
+            <circle class="star-dot" cx="310" cy="340" r="1.1" />
+            <circle class="star-dot" cx="62" cy="318" r="0.9" />
+            <circle class="star-dot" cx="198" cy="36" r="0.8" />
+          </g>
+          <!-- links -->
+          <line class="link" x1="200" y1="200" x2="200" y2="62" />
+          <line class="link" x1="200" y1="200" x2="313" y2="107" />
+          <line class="link" x1="200" y1="200" x2="330" y2="230" />
+          <line class="link" x1="200" y1="200" x2="255" y2="333" />
+          <line class="link" x1="200" y1="200" x2="112" y2="333" />
+          <line class="link" x1="200" y1="200" x2="70" y2="212" />
+          <!-- orbit ring -->
+          <circle
+            cx="200"
+            cy="200"
+            r="132"
+            fill="none"
+            stroke="rgba(227,178,60,0.12)"
+            stroke-width="1"
+            stroke-dasharray="4 6"
+          />
+          <!-- core -->
+          <circle class="node-core" cx="200" cy="200" r="34" />
+          <text class="node-label core-label" x="200" y="196" id="diagram-core-label">Your business</text>
+          <text class="node-label" x="200" y="208" fill="#9a9a9f" font-size="6">hub</text>
+          <!-- nodes -->
+          <g transform="translate(200,62)">
+            <circle class="node-ring" r="26" stroke="#e3b23c" />
+            <path
+              fill="#e3b23c"
+              transform="translate(-7,-8) scale(0.55)"
+              d="M12 2l2.5 7h7.5l-6 4.5 2.5 7L12 16l-6 4.5 2.5-7-6-4.5h7.5z"
+            />
+            <text class="node-label" y="42">Arrival bookings</text>
+          </g>
+          <g transform="translate(313,107)">
+            <circle class="node-ring" r="26" stroke="#f08a3c" />
+            <path
+              fill="#f08a3c"
+              transform="translate(-8,-7) scale(0.5)"
+              d="M12 12c2.5-4 7-6 7-10a4 4 0 00-8 0c0 4 4.5 6 7 10zm0 3c-3.3 0-10 1.6-10 5v2h20v-2c0-3.4-6.7-5-10-5z"
+            />
+            <text class="node-label" y="42">Meet &amp; greet</text>
+          </g>
+          <g transform="translate(330,230)">
+            <circle class="node-ring" r="26" stroke="#3db8a9" />
+            <path
+              fill="#3db8a9"
+              transform="translate(-9,-6) scale(0.45)"
+              d="M3 13h18v-2H3v2zm0-4h12V7H3v2zm0-6v2h18V3H3z"
+            />
+            <text class="node-label" y="42">Ground transfers</text>
+          </g>
+          <g transform="translate(255,333)">
+            <circle class="node-ring" r="26" stroke="#e07a8a" />
+            <path
+              fill="#e07a8a"
+              transform="translate(-7,-8) scale(0.5)"
+              d="M9 11H5a2 2 0 01-2-2V5a2 2 0 012-2h4v8zm2 0V3h4a2 2 0 012 2v4a2 2 0 01-2 2h-4zm-2 2h8v2H9v-2z"
+            />
+            <text class="node-label" y="42">Confirmations</text>
+          </g>
+          <g transform="translate(112,333)">
+            <circle class="node-ring" r="26" stroke="#e3b23c" />
+            <path
+              fill="#e3b23c"
+              transform="translate(-8,-7) scale(0.48)"
+              d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"
+            />
+            <text class="node-label" y="42">Concierge chat</text>
+          </g>
+          <g transform="translate(70,212)">
+            <circle class="node-ring" r="26" stroke="#f08a3c" />
+            <path
+              fill="#f08a3c"
+              transform="translate(-8,-8) scale(0.5)"
+              d="M11.8 10.9c.9-.6 1.5-1.6 1.5-2.8 0-1.9-1.6-3.4-3.5-3.4S6.3 6.2 6.3 8.1c0 1.2.6 2.2 1.5 2.8-2 .6-3.5 2.3-3.5 4.4v1h12.5v-1c0-2.1-1.5-3.8-3.5-4.4z"
+            />
+            <text class="node-label" y="42">Payments</text>
+          </g>
+        </svg>
+        <p id="brain-caption" class="brain-tagline">
+          One system behind your service. Every booking, message and confirmation in one place.
+        </p>
+      </section>
+
+      <section class="slide-card" aria-labelledby="building-heading">
+        <p class="kicker">Where we start</p>
+        <h2 id="building-heading" class="slide-card__title">
+          What we&rsquo;re <span class="text-accent">building</span> with you
+        </h2>
+        <p class="lead-copy">
+          Together we are shaping a client-facing flow for VIP arrival assistance and meet-and-greet
+          services: simple intake, clear confirmations, and room for an agent concierge when you are
+          ready. This page keeps you in the loop while we align on details. We&rsquo;ll confirm each
+          step with you before anything goes live.
+        </p>
+      </section>
+
+      <section class="slide-card" aria-labelledby="work-heading">
+        <p class="kicker">How it works</p>
+        <h2 id="work-heading" class="slide-card__title">
+          How we&rsquo;ll <span class="text-accent">work</span> together
+        </h2>
+        <ol class="step-rows">
+          <li class="step-row">
+            <span class="step-badge" aria-hidden="true">1</span>
+            <div>
+              <h3 class="step-row__title">Discover</h3>
+              <p>Map how guests book, what you need at intake, and where hand-offs happen today.</p>
+            </div>
+          </li>
+          <li class="step-row">
+            <span class="step-badge" aria-hidden="true">2</span>
+            <div>
+              <h3 class="step-row__title">Design</h3>
+              <p>Sketch the booking journey, messaging, and concierge touchpoints in plain language.</p>
+            </div>
+          </li>
+          <li class="step-row">
+            <span class="step-badge" aria-hidden="true">3</span>
+            <div>
+              <h3 class="step-row__title">Build &amp; test</h3>
+              <p>Iterate on forms, automations, and agent tooling with your feedback at each step.</p>
+            </div>
+          </li>
+          <li class="step-row">
+            <span class="step-badge" aria-hidden="true">4</span>
+            <div>
+              <h3 class="step-row__title">Go live</h3>
+              <p>Launch when you are comfortable, with monitoring and a clear support path.</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <section class="slide-card" aria-labelledby="next-heading">
+        <p class="kicker">What&rsquo;s next</p>
+        <h2 id="next-heading" class="slide-card__title">Next <span class="text-accent">steps</span></h2>
+        <ul class="next-list">
+          <li>Review this overview and note any must-haves for arrivals, meet-and-greet, and guest comms.</li>
+          <li>Use the chat below when it is open, or watch for a direct note from the StudEx team.</li>
+          <li>Your payment details will be shared with you directly.</li>
+        </ul>
+      </section>
+
+      <p class="contact-line">
+        Questions?
+        <button type="button" class="linkish" id="open-chat">Open chat</button>
+        We are here to keep things moving.
+      </p>
+
+      <section class="slide-card" id="payment-section" aria-labelledby="pay-heading" hidden>
+        <p class="kicker">Payment</p>
+        <h2 id="pay-heading" class="slide-card__title">Ready to <span class="text-accent">pay</span></h2>
+        <p class="lead-copy">
+          When your invoice is set up, continue to the secure USDT payment page.
+        </p>
+        <p class="actions">
+          <a id="pay-link" class="btn btn--primary" href="../pay/">Go to payment</a>
+        </p>
+      </section>
+
+      <footer class="page-footer">
+        No cookies beyond this session&rsquo;s chat ID (session storage). POPIA-conscious by design.
+      </footer>
+    </div>
+
+    <button
+      type="button"
+      id="chat-launcher"
+      class="chat-launcher"
+      aria-label="Open chat"
+      aria-controls="chat-panel"
+      aria-expanded="false"
+    >
+      Chat
+    </button>
+
+    <div id="chat-panel" class="chat-panel" hidden role="dialog" aria-labelledby="chat-panel-title">
+      <div class="chat-panel__head">
+        <h2 id="chat-panel-title" class="chat-panel__title">StudEx chat</h2>
+        <button type="button" id="chat-close" class="chat-panel__close" aria-label="Close chat">
+          &times;
+        </button>
+      </div>
+      <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+      <div id="chat-consent" class="chat-consent" hidden>
+        <p>
+          By sending a message, you agree that StudEx processes it only to respond to you. You may ask
+          for deletion of your chat data at any time.
+        </p>
+        <button type="button" id="chat-consent-accept" class="btn btn--primary">I understand</button>
+      </div>
+      <div id="chat-compose" class="chat-compose" hidden>
+        <label class="sr-only" for="chat-input">Your message</label>
+        <textarea
+          id="chat-input"
+          rows="2"
+          maxlength="1000"
+          placeholder="Type a message…"
+          autocomplete="off"
+        ></textarea>
+        <div class="chat-compose__row">
+          <span id="chat-char-count" class="chat-char-count">0 / 1000</span>
+          <button type="button" id="chat-send" class="btn btn--primary" disabled>Send</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script>
+      (function () {
+        const cfg = typeof WELCOME_CONFIG !== "undefined" ? WELCOME_CONFIG : {};
+
+        const PLACEHOLDER_NAMES = new Set([
+          "guest",
+          "example",
+          "test",
+          "client",
+          "placeholder",
+          "user",
+          "name",
+        ]);
+
+        function sanitizeText(value) {
+          if (value == null) return "";
+          return String(value).replace(/[\0-\x08\x0B\x0C\x0E-\x1F]/g, "").trim().slice(0, 120);
+        }
+
+        function isDisplayName(value) {
+          if (!value) return false;
+          return !PLACEHOLDER_NAMES.has(value.toLowerCase());
+        }
+
+        function param(name) {
+          try {
+            return new URLSearchParams(window.location.search).get(name);
+          } catch {
+            return null;
+          }
+        }
+
+        const name =
+          sanitizeText(param("name")) ||
+          sanitizeText(cfg.CLIENT_NAME) ||
+          "";
+        const biz =
+          sanitizeText(param("biz")) ||
+          sanitizeText(cfg.CLIENT_BUSINESS) ||
+          "";
+        const bizLabel = biz || "your business";
+
+        const greetingEl = document.getElementById("hero-greeting");
+        const businessEl = document.getElementById("hero-business");
+        const diagramCore = document.getElementById("diagram-core-label");
+
+        if (greetingEl) {
+          greetingEl.textContent = isDisplayName(name) ? "Welcome, " + name : "Welcome";
+        }
+        if (businessEl) {
+          businessEl.textContent = bizLabel;
+        }
+        if (diagramCore) {
+          diagramCore.textContent = biz && biz.toLowerCase() !== "your business" ? biz : "Your business";
+        }
+
+        const paymentSection = document.getElementById("payment-section");
+        const payLink = document.getElementById("pay-link");
+        if (cfg.SHOW_PAYMENT && paymentSection) {
+          paymentSection.hidden = false;
+        }
+        if (payLink && typeof cfg.PAY_URL === "string" && cfg.PAY_URL) {
+          payLink.setAttribute("href", cfg.PAY_URL);
+        }
+      })();
+    </script>
+    <script src="chat.js"></script>
+    <script src="stars.js"></script>
+  </body>
+</html>

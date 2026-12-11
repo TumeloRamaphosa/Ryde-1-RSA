@@ -1,0 +1,4 @@
+qrcode-generator (kazuhikoarase) — MIT License
+https://github.com/kazuhikoarase/qrcode-generator
+
+Vendored as pay/vendor/qrcode.js for offline/static hosting (no runtime CDN).
