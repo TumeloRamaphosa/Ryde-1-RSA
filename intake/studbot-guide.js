@@ -34,7 +34,7 @@
         name +
         ". Welcome to Studex Global Markets — a shared trade floor, your private AI workspace, and eight Super Agents for continuous specialist support.",
       "section-client-journey":
-        "Your visit timeline covers arrival, today's activities, the rest of your stay with rides, and settlement in the payment section. Your driver card shows who is assigned — Sandton rides are included in your package.",
+        "Your visit timeline covers arrival, today's activities, Sandton days through departure, and settlement in the payment section. Chauffeur day access is five hundred US dollars per day with four trips a day, reduced from five to six. Departure day adds a five hundred dollar airport transfer on top. When Cape Town days are on your link, a Cape Town card appears with the same daily rate and trip allowance.",
       "section-studbot":
         "StudBot is Studex's business agent: persistent business memory and an agent OS with approvals. You can partner through a pilot, integration, or revenue share — terms to be agreed with your host.",
       "section-talk-studbot":
@@ -43,7 +43,7 @@
       "section-after-payment":
         "After payment is confirmed, your next engagement details appear here. Studex supplies the coffee and meat for your visit.",
       "section-weekend":
-        "The weekend ride package includes chauffeur day access, VIP checkout, and optional second car. George is your chauffeur. Use Tang or Blockman tabs to add booking requests to your on-page summary only.",
+        "The ride package totals Johannesburg and Sandton chauffeur days at five hundred per day, plus five hundred for the departure airport transfer, plus Cape Town days at the same rate when enabled. Subtotals and a grand total appear on page. Membership lock-in keeps today's membership price when you commit. VIP checkout and optional second car are unchanged. George is your chauffeur. Tang and Blockman tabs add booking requests to your summary only.",
       "section-startmech":
         "StartMech is where your company profile will live so Studex agents can work with your context. The form below is a preview — nothing is sent yet.",
       "section-ecosystem":
@@ -63,7 +63,7 @@
     "How does payment work?":
       "When enabled, payment is Solana USDT only — SPL token on Solana mainnet. Scan the Solana Pay QR or send to the shown address. We verify on-chain via public RPC. Studex will never ask for your wallet recovery phrase or private key.",
     "What's in the weekend package?":
-      "Chauffeur-driven day access at five hundred US dollars per day through your departure day, VIP checkout at four hundred US dollars after discount, optional second car at one hundred US dollars per day. Restaurants and destinations within the package are covered; George is your chauffeur.",
+      "Johannesburg and Sandton chauffeur day access at five hundred US dollars per day, four trips a day reduced from five to six, plus a five hundred dollar departure-day airport transfer on top, plus Cape Town days at the same rate when your link includes them. VIP checkout at four hundred US dollars after discount, optional second car at one hundred US dollars per day. Membership lock-in text sits under the totals; an optional lock-in discount percentage appears only when your host adds it to the link. Restaurants and destinations within the package are covered; George is your chauffeur.",
     "Who is my chauffeur?":
       "Your chauffeur is George. He handles chauffeur-driven access within the weekend ride package. Details are confirmed by your Studex host.",
     "How do I book Tang or Blockman?":

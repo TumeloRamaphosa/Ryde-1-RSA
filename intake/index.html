@@ -83,9 +83,23 @@
           </li>
         </ol>
         <article class="driver-card" aria-labelledby="driver-heading">
-          <h3 id="driver-heading" class="driver-card__title">Your driver</h3>
-          <p id="journey-driver" class="driver-card__name">Your driver</p>
-          <p class="driver-card__note">Rides around Sandton included in your package</p>
+          <h3 id="driver-heading" class="driver-card__title">Johannesburg / Sandton</h3>
+          <p id="journey-driver" class="driver-card__name">Your driver: <span id="journey-driver-name">Your driver</span></p>
+          <p class="driver-card__note">
+            Chauffeur day access: $500 per day, includes 4 trips a day (reduced from 5–6). On
+            <span id="journey-departure-label">departure</span>, a separate airport transfer applies (see ride package).
+          </p>
+        </article>
+        <article id="journey-cape-town" class="driver-card driver-card--cape" hidden aria-labelledby="cape-heading">
+          <h3 id="cape-heading" class="driver-card__title">Cape Town leg</h3>
+          <p class="visit-timeline__meta">
+            <span>Stay</span>: <span id="journey-ct-hotel">Your host will confirm your stay</span>
+          </p>
+          <p id="journey-ct-dates" class="visit-timeline__body" hidden></p>
+          <p class="visit-timeline__meta"><span>Days</span>: <span id="journey-ct-days">0</span></p>
+          <p class="driver-card__note">
+            Chauffeur day access: $500 per day, includes 4 trips a day (reduced from 5–6).
+          </p>
         </article>
       </section>
 
@@ -203,7 +217,10 @@
         <p class="kicker">Weekend</p>
         <h2 id="s6h" class="slide-card__title">Ride <span class="text-accent">package</span></h2>
         <p class="lead-copy">
-          Chauffeur-driven day access: <strong>$500/day</strong> through the day you depart. VIP checkout:
+          Johannesburg / Sandton: chauffeur-driven day access <strong>$500 per day</strong>, includes
+          <strong>4 trips a day</strong> (reduced from 5–6), today through your departure day. Add
+          <strong>$500</strong> for the departure-day airport transfer (labelled from your link). Cape Town days use the
+          same daily rate when <code>ct_days</code> is set. VIP checkout:
           <strong>$500</strong> with <strong>20% off → $400</strong>. Optional second car: <strong>$100/day</strong>.
           Chauffeur: <strong>George</strong>. Restaurants and destinations are covered within the package.
         </p>
@@ -212,6 +229,11 @@
           <label><span>Second car</span> <input id="pkg-second-car" type="checkbox" /></label>
         </div>
         <div id="pkg-live-summary" class="pkg-summary"></div>
+        <div class="membership-lockin" aria-labelledby="membership-lockin-h">
+          <h3 id="membership-lockin-h" class="membership-lockin__title">Membership lock-in</h3>
+          <p class="membership-lockin__copy">Commit today and your membership rates are locked at today&rsquo;s price.</p>
+          <p id="lock-disc-line" class="membership-lockin__offer" hidden></p>
+        </div>
 
         <div class="restaurant-tabs" role="tablist">
           <button type="button" class="tab-btn is-active" data-tab="tang">Tang</button>

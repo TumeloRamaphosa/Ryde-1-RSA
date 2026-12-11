@@ -2,6 +2,9 @@
   "use strict";
 
   const STORAGE_BOOKINGS = "studex_intake_bookings";
+  const DAILY_USD = 500;
+  const AIRPORT_USD = 500;
+  const TRIPS_LABEL = "4 trips/day (reduced from 5–6)";
   const cfg = typeof INTAKE_CONFIG !== "undefined" ? INTAKE_CONFIG : {};
   const params = new URLSearchParams(window.location.search);
   const previewPay = params.get("preview") === "1";
@@ -18,6 +21,22 @@
     return v || fallback;
   }
 
+  function parseCtDays() {
+    const raw = params.get("ct_days");
+    if (raw == null || raw === "") return 0;
+    const n = parseInt(sanitizeText(raw, 10), 10);
+    if (Number.isNaN(n) || n < 0) return 0;
+    return Math.min(14, n);
+  }
+
+  function parseLockDisc() {
+    const raw = params.get("lock_disc");
+    if (raw == null || raw === "") return null;
+    const n = Number(sanitizeText(raw, 10));
+    if (Number.isNaN(n) || n <= 0 || n > 100) return null;
+    return n;
+  }
+
   const client = {
     name: q("name", "Guest"),
     inv: q("inv", "—"),
@@ -29,6 +48,10 @@
     day2: q("day2", "Details shared by your host"),
     day3: q("day3", "Details shared by your host"),
     driver: q("driver", "Your driver"),
+    ctDays: parseCtDays(),
+    ctDates: q("ct_dates", ""),
+    ctHotel: q("ct_hotel", "Your host will confirm your stay"),
+    lockDisc: parseLockDisc(),
   };
 
   const els = {};
@@ -134,37 +157,93 @@
     }
   }
 
-  function packageLines() {
+  function departureLabel() {
+    const u = client.until;
+    if (!u || u === "Details shared by your host") return "departure day";
+    return u;
+  }
+
+  function buildPackage() {
     const days = Math.max(1, parseInt(els.days?.value, 10) || 3);
     const second = els.secondCar?.checked;
-    const chauffeur = 500 * days;
-    const vip = 400;
-    const car2 = second ? 100 * days : 0;
-    return [
-      { label: "Chauffeur day access (" + days + " d)", usd: chauffeur },
-      { label: "VIP checkout", usd: vip },
-      ...(second ? [{ label: "Second car (" + days + " d)", usd: car2 }] : []),
+    const dep = departureLabel();
+
+    const jhbLines = [
+      {
+        label:
+          "Chauffeur day access — Johannesburg / Sandton (" +
+          days +
+          " d) — $500/day, " +
+          TRIPS_LABEL,
+        usd: DAILY_USD * days,
+      },
+      { label: "Departure day airport transfer (" + dep + ")", usd: AIRPORT_USD },
+      { label: "VIP checkout", usd: 400 },
     ];
+    if (second) jhbLines.push({ label: "Second car (" + days + " d)", usd: 100 * days });
+
+    const jhbSubtotal = jhbLines.reduce((s, l) => s + l.usd, 0);
+
+    const ctLines = [];
+    const ctDays = client.ctDays;
+    if (ctDays > 0) {
+      ctLines.push({
+        label:
+          "Chauffeur day access — Cape Town (" +
+          ctDays +
+          " d) — $500/day, " +
+          TRIPS_LABEL,
+        usd: DAILY_USD * ctDays,
+      });
+    }
+    const ctSubtotal = ctLines.reduce((s, l) => s + l.usd, 0);
+
+    return {
+      jhbLines,
+      jhbSubtotal,
+      ctLines,
+      ctSubtotal,
+      grandTotal: jhbSubtotal + ctSubtotal,
+    };
+  }
+
+  function renderLineList(lines) {
+    return lines
+      .map((l) => "<li>" + escapeHtml(l.label) + " — $" + l.usd.toLocaleString() + "</li>")
+      .join("");
+  }
+
+  function renderSummaryHtml(pkg) {
+    let html =
+      '<div class="pkg-summary__group"><strong>Johannesburg / Sandton</strong><ul>' +
+      renderLineList(pkg.jhbLines) +
+      "</ul><p class=\"pkg-summary__subtotal\">Subtotal: $" +
+      pkg.jhbSubtotal.toLocaleString() +
+      " USD</p></div>";
+    if (pkg.ctLines.length) {
+      html +=
+        '<div class="pkg-summary__group"><strong>Cape Town</strong><ul>' +
+        renderLineList(pkg.ctLines) +
+        "</ul><p class=\"pkg-summary__subtotal\">Subtotal: $" +
+        pkg.ctSubtotal.toLocaleString() +
+        " USD</p></div>";
+    }
+    html +=
+      '<p class="pkg-summary__grand"><strong>Grand total: $' +
+      pkg.grandTotal.toLocaleString() +
+      " USD</strong></p>";
+    return html;
   }
 
   function refreshPackageSummary() {
-    const lines = packageLines();
-    const total = lines.reduce((s, l) => s + l.usd, 0);
-    if (els.pkgLive) {
-      els.pkgLive.innerHTML = lines
-        .map((l) => "<div>" + l.label + ": $" + l.usd.toLocaleString() + "</div>")
-        .join("");
-    }
-    refreshInvoiceSummary(lines, total);
+    const pkg = buildPackage();
+    if (els.pkgLive) els.pkgLive.innerHTML = renderSummaryHtml(pkg);
+    refreshInvoiceSummary(pkg);
   }
 
-  function refreshInvoiceSummary(pkgLines, pkgTotal) {
+  function refreshInvoiceSummary(pkg) {
     const bookings = loadBookings();
-    let html = "<strong>Package</strong><ul>";
-    pkgLines.forEach((l) => {
-      html += "<li>" + l.label + " — $" + l.usd.toLocaleString() + "</li>";
-    });
-    html += "</ul>";
+    let html = renderSummaryHtml(pkg);
     if (bookings.length) {
       html += '<strong class="booking-note">Booking request: your host confirms</strong><ul>';
       bookings.forEach((b) => {
@@ -172,9 +251,9 @@
       });
       html += "</ul>";
     }
-    const total = pkgTotal;
+    const total = pkg.grandTotal;
     if (els.invoiceList) els.invoiceList.innerHTML = html;
-    if (els.invoiceTotal) els.invoiceTotal.textContent = "Total: $" + total.toLocaleString() + " USD";
+    if (els.invoiceTotal) els.invoiceTotal.textContent = "Grand total: $" + total.toLocaleString() + " USD";
     const rate = window.IntakePayment && window.IntakePayment.getLockedZarPerUsd();
     if (els.zarEst && rate && rate > 0) {
       els.zarEst.textContent =
@@ -198,21 +277,41 @@
   }
 
   function copySummary() {
-    const lines = packageLines();
+    const pkg = buildPackage();
     const bookings = loadBookings();
-    let text = "Studex intake summary\n\nPackage:\n";
-    lines.forEach((l) => {
+    let text = "Studex intake summary\n\nJohannesburg / Sandton:\n";
+    pkg.jhbLines.forEach((l) => {
       text += "- " + l.label + ": $" + l.usd + "\n";
     });
+    text += "Subtotal: $" + pkg.jhbSubtotal + " USD\n";
+    if (pkg.ctLines.length) {
+      text += "\nCape Town:\n";
+      pkg.ctLines.forEach((l) => {
+        text += "- " + l.label + ": $" + l.usd + "\n";
+      });
+      text += "Subtotal: $" + pkg.ctSubtotal + " USD\n";
+    }
     if (bookings.length) {
       text += "\nBooking requests (host confirms):\n";
       bookings.forEach((b) => {
         text += "- " + b.restaurant + " " + b.datetime + " party " + b.party + "\n";
       });
     }
-    const total = lines.reduce((s, l) => s + l.usd, 0);
-    text += "\nTotal: $" + total + " USD\n";
+    text += "\nGrand total: $" + pkg.grandTotal + " USD\n";
     navigator.clipboard.writeText(text).catch(() => {});
+  }
+
+  function initMembershipLockIn() {
+    const offer = document.getElementById("lock-disc-line");
+    if (!offer) return;
+    if (client.lockDisc != null) {
+      offer.textContent =
+        "Lock-in discount: " + client.lockDisc + "% off membership when you commit today.";
+      offer.hidden = false;
+    } else {
+      offer.textContent = "";
+      offer.hidden = true;
+    }
   }
 
   function setupPaymentGate() {
@@ -240,12 +339,37 @@
       "journey-day1": client.day1,
       "journey-day2": client.day2,
       "journey-day3": client.day3,
-      "journey-driver": client.driver,
     };
     Object.keys(map).forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.textContent = map[id];
     });
+    const driverName = document.getElementById("journey-driver-name");
+    if (driverName) driverName.textContent = client.driver;
+    const depLabel = document.getElementById("journey-departure-label");
+    if (depLabel) depLabel.textContent = departureLabel();
+
+    const ctCard = document.getElementById("journey-cape-town");
+    if (ctCard) {
+      const show = client.ctDays > 0;
+      ctCard.hidden = !show;
+      if (show) {
+        const hotel = document.getElementById("journey-ct-hotel");
+        const daysEl = document.getElementById("journey-ct-days");
+        const datesEl = document.getElementById("journey-ct-dates");
+        if (hotel) hotel.textContent = client.ctHotel;
+        if (daysEl) daysEl.textContent = String(client.ctDays);
+        if (datesEl) {
+          if (client.ctDates) {
+            datesEl.textContent = client.ctDates;
+            datesEl.hidden = false;
+          } else {
+            datesEl.textContent = "";
+            datesEl.hidden = true;
+          }
+        }
+      }
+    }
   }
 
   function initStartMech() {
@@ -327,6 +451,7 @@
 
     setupPaymentGate();
     initClientJourney();
+    initMembershipLockIn();
     renderPartnerWall();
     initStartMech();
     initReveal();

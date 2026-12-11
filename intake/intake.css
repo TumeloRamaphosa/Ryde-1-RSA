@@ -231,6 +231,57 @@
   color: var(--muted);
 }
 
+.driver-card--cape {
+  margin-top: 0.75rem;
+}
+
+.pkg-summary__group {
+  margin-bottom: 0.75rem;
+}
+
+.pkg-summary__group ul {
+  margin: 0.35rem 0 0.5rem;
+  padding-left: 1.1rem;
+}
+
+.pkg-summary__subtotal {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.pkg-summary__grand {
+  margin: 0.75rem 0 0;
+  font-size: 1rem;
+}
+
+.membership-lockin {
+  margin: 1rem 0 0;
+  padding: 0.85rem 0.9rem;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  background: rgba(227, 178, 60, 0.04);
+}
+
+.membership-lockin__title {
+  margin: 0 0 0.35rem;
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--orange);
+}
+
+.membership-lockin__copy {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.membership-lockin__offer {
+  margin: 0.5rem 0 0;
+  font-size: 0.88rem;
+  color: var(--gold);
+}
+
 .pay-test-toggle {
   display: flex;
   gap: 0.5rem;

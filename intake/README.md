@@ -15,6 +15,10 @@ Single continuous-scroll client journey. **No backend**, no cookies, no analytic
 | `until` | Stay-through date or text |
 | `day1`, `day2`, `day3` | Free-text lines for yesterday / today / next days |
 | `driver` | Driver first name on driver card |
+| `ct_days` | Cape Town chauffeur days (`0` hides the Cape Town journey card and Cape Town subtotal) |
+| `ct_hotel` | Cape Town stay line on the journey card |
+| `ct_dates` | Optional free-text dates for the Cape Town leg |
+| `lock_disc` | Optional membership lock-in discount % (e.g. `10`); omitted hides any discount figure |
 | `zar` | Amount due in rand |
 | `inv` | Invoice date text |
 | `svc` | Service description |
