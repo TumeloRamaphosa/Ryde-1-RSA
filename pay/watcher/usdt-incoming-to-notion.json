@@ -1,0 +1,221 @@
+{
+  "name": "Studex USDT incoming → Notion + Obsidian",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Every 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const receive = $env.RECEIVE_ADDRESS || '0xYOUR_METAMASK_ADDRESS_HERE';\nconst toTopic = '0x' + receive.toLowerCase().replace(/^0x/,'').padStart(64,'0');\nconst staticData = $getWorkflowStaticData('global');\nconst polygonUsdt = '0xc2132D05D31c914a87C6611C10748AEb04B58e8F';\nconst transferTopic = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';\nlet fromBlock = staticData.lastProcessedBlockPolygon;\nif (!fromBlock) fromBlock = 'latest';\nreturn [{ json: { chain: 'polygon', receive, toTopic, polygonUsdt, transferTopic, fromBlock } }];"
+      },
+      "id": "prep-polygon",
+      "name": "Prep Polygon scan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.POLYGON_RPC_URL || 'https://polygon-rpc.com' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"eth_blockNumber\",\"params\":[]}",
+        "options": {}
+      },
+      "id": "polygon-head",
+      "name": "Polygon eth_blockNumber",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 200],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PLACEHOLDER_POLYGON_RPC_CREDENTIAL_ID",
+          "name": "Polygon JSON-RPC (optional auth)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.POLYGON_RPC_URL || 'https://polygon-rpc.com' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"eth_getLogs\",\"params\":[{\"address\":\"0xc2132D05D31c914a87C6611C10748AEb04B58e8F\",\"fromBlock\":\"0x0\",\"toBlock\":{{ $json.result }},\"topics\":[\"0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef\",null,\"{{ $('Prep Polygon scan').item.json.toTopic }}\"]}]}",
+        "options": {}
+      },
+      "id": "polygon-logs",
+      "name": "Polygon eth_getLogs USDT",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [920, 200],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PLACEHOLDER_POLYGON_RPC_CREDENTIAL_ID",
+          "name": "Polygon JSON-RPC (optional auth)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nconst logs = $input.first().json.result || [];\nconst items = logs.map(log => ({\n  json: {\n    chain: 'polygon',\n    txHash: log.transactionHash,\n    block: log.blockNumber,\n    data: log.data,\n    notionDatabaseId: $env.NOTION_DATABASE_ID || '00000000-0000-0000-0000-000000000000',\n    obsidianWebhook: $env.OBSIDIAN_VAULT_WEBHOOK_URL || 'https://placeholder.example/obsidian-incoming-usdt'\n  }\n}));\nif ($('Polygon eth_blockNumber').item.json.result) {\n  staticData.lastProcessedBlockPolygon = $('Polygon eth_blockNumber').item.json.result;\n}\nreturn items.length ? items : [{ json: { skip: true } }];"
+      },
+      "id": "split-polygon",
+      "name": "Split Polygon transfers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1140, 200]
+    },
+    {
+      "parameters": {
+        "jsCode": "const receive = $env.RECEIVE_ADDRESS || '0xYOUR_METAMASK_ADDRESS_HERE';\nconst toTopic = '0x' + receive.toLowerCase().replace(/^0x/,'').padStart(64,'0');\nconst staticData = $getWorkflowStaticData('global');\nlet fromBlock = staticData.lastProcessedBlockEthereum;\nreturn [{ json: { chain: 'ethereum', receive, toTopic, fromBlock } }];"
+      },
+      "id": "prep-ethereum",
+      "name": "Prep Ethereum scan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.ETHEREUM_RPC_URL || 'https://ethereum.publicnode.com' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"eth_getLogs\",\"params\":[{\"address\":\"0xdAC17F958D2ee523a2206206994597C13D831ec7\",\"fromBlock\":\"0x0\",\"toBlock\":\"latest\",\"topics\":[\"0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef\",null,\"{{ $('Prep Ethereum scan').item.json.toTopic }}\"]}]}",
+        "options": {}
+      },
+      "id": "ethereum-logs",
+      "name": "Ethereum eth_getLogs USDT",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 420],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "PLACEHOLDER_ETHEREUM_RPC_CREDENTIAL_ID",
+          "name": "Ethereum JSON-RPC (optional auth)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "create",
+        "databaseId": "={{ $json.notionDatabaseId }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Name|title",
+              "title": "={{ 'USDT ' + $json.chain + ' ' + $json.txHash }}"
+            }
+          ]
+        }
+      },
+      "id": "notion-create",
+      "name": "Notion create row",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [1360, 200],
+      "credentials": {
+        "notionApi": {
+          "id": "PLACEHOLDER_NOTION_CREDENTIAL_ID",
+          "name": "Notion API (placeholder)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.obsidianWebhook }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\"filename\":\"incoming-usdt-{{ $json.chain }}-{{ $json.txHash }}.md\",\"body\":\"# USDT incoming\\n\\n- chain: {{ $json.chain }}\\n- tx: {{ $json.txHash }}\\n- block: {{ $json.block }}\\n\"}",
+        "options": {}
+      },
+      "id": "obsidian-webhook",
+      "name": "Obsidian vault webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1580, 200]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "PLACEHOLDER_FOUNDER_SLACK_CHANNEL_ID"
+        },
+        "text": "=New USDT transfer detected on {{ $json.chain }}: {{ $json.txHash }}"
+      },
+      "id": "founder-notify",
+      "name": "Notify founder",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1800, 200],
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "PLACEHOLDER_SLACK_CREDENTIAL_ID",
+          "name": "Slack (placeholder)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 5 minutes": {
+      "main": [
+        [
+          { "node": "Prep Polygon scan", "type": "main", "index": 0 },
+          { "node": "Prep Ethereum scan", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Prep Polygon scan": {
+      "main": [[{ "node": "Polygon eth_blockNumber", "type": "main", "index": 0 }]]
+    },
+    "Polygon eth_blockNumber": {
+      "main": [[{ "node": "Polygon eth_getLogs USDT", "type": "main", "index": 0 }]]
+    },
+    "Polygon eth_getLogs USDT": {
+      "main": [[{ "node": "Split Polygon transfers", "type": "main", "index": 0 }]]
+    },
+    "Split Polygon transfers": {
+      "main": [
+        [
+          { "node": "Notion create row", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Notion create row": {
+      "main": [[{ "node": "Obsidian vault webhook", "type": "main", "index": 0 }]]
+    },
+    "Obsidian vault webhook": {
+      "main": [[{ "node": "Notify founder", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "pinData": {},
+  "versionId": "studex-usdt-watcher-v1",
+  "tags": []
+}
