@@ -21,6 +21,14 @@
     return v || fallback;
   }
 
+  function todaySastDate() {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Johannesburg" }).format(new Date());
+  }
+
+  function isDemoOrPreviewMode() {
+    return previewPay || demoPay;
+  }
+
   function parseCtDays() {
     const raw = params.get("ct_days");
     if (raw == null || raw === "") return 0;
@@ -55,8 +63,8 @@
 
   const client = {
     name: q("name", "Guest"),
-    inv: q("inv", "—"),
-    svc: q("svc", "—"),
+    inv: sanitizeText(params.get("inv"), 200) || todaySastDate(),
+    svc: sanitizeText(params.get("svc"), 200) || "VIP arrival and clearance",
     lunch: q("lunch", "Your host will confirm your next engagement"),
     hotel: q("hotel", "Your hotel"),
     until: q("until", "Details shared by your host"),
@@ -356,6 +364,24 @@
     block.hidden = false;
   }
 
+  function initClientFacingCopy() {
+    const lockMsg = document.getElementById("after-payment-lock-msg");
+    if (lockMsg) {
+      lockMsg.textContent = demoPay
+        ? "Complete payment verification to unlock (or use ?demo=1)."
+        : "Complete payment verification to unlock.";
+    }
+    const startmechPreview = document.getElementById("startmech-preview-note");
+    const startmechLead = document.getElementById("startmech-lead-copy");
+    if (!isDemoOrPreviewMode()) {
+      if (startmechPreview) startmechPreview.hidden = true;
+      if (startmechLead) {
+        startmechLead.textContent =
+          "StartMech is where your company profile lives inside Studex so agents and approved partners can work with your business context safely. Add your details below when you are ready — submissions are not wired on this page yet.";
+      }
+    }
+  }
+
   function initMembershipLockIn() {
     const offer = document.getElementById("lock-disc-line");
     if (!offer) return;
@@ -526,6 +552,7 @@
     setupPaymentGate();
     initClientJourney();
     initTrackRecordVideo();
+    initClientFacingCopy();
     initMembershipLockIn();
     renderPartnerWall();
     initStartMech();

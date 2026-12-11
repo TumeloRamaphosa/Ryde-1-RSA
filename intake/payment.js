@@ -45,6 +45,10 @@
   let lockedZarPerUsd = null;
   let lockExpiresAt = 0;
   let priceRefreshInFlight = false;
+  let rateValid = false;
+  let rateSourceLabel = "";
+  const RATE_MIN_ZAR_PER_USDT = 10;
+  const RATE_MAX_ZAR_PER_USDT = 30;
   let lastSeenIncomingSig = null;
   let paymentConfirmed = false;
 
@@ -122,11 +126,20 @@
 
   function lockedUsdtAmount() {
     const { zar, usdt } = parsePaymentFromQuery();
-    if (usdt != null && usdt > 0) return usdt;
-    if (zar != null && zar > 0 && lockedZarPerUsd && lockedZarPerUsd > 0) {
-      return zar / lockedZarPerUsd;
+    if (usdt != null && usdt > 0) return roundUsdt(usdt);
+    if (zar != null && zar > 0 && rateValid && lockedZarPerUsd && lockedZarPerUsd > 0) {
+      return roundUsdt(zar / lockedZarPerUsd);
     }
     return null;
+  }
+
+  function roundUsdt(n) {
+    if (n == null || Number.isNaN(n)) return null;
+    return Math.round(n * 100) / 100;
+  }
+
+  function zarPerUsdtInBounds(rate) {
+    return typeof rate === "number" && rate >= RATE_MIN_ZAR_PER_USDT && rate <= RATE_MAX_ZAR_PER_USDT;
   }
 
   function formatZar(value) {
@@ -140,12 +153,31 @@
   }
 
   function formatUsdt(value) {
+    const n = roundUsdt(value);
+    if (n == null) return "— USDT";
     return (
-      value.toLocaleString("en-ZA", {
+      n.toLocaleString("en-ZA", {
         minimumFractionDigits: 2,
-        maximumFractionDigits: 6,
+        maximumFractionDigits: 2,
       }) + " USDT"
     );
+  }
+
+  function setRateUnavailableUi() {
+    rateValid = false;
+    lockedZarPerUsd = null;
+    rateSourceLabel = "";
+    if (els.priceLine) els.priceLine.textContent = "Live rate unavailable, please refresh";
+    if (els.qrWrap) els.qrWrap.hidden = true;
+    if (els.amountUsdt) {
+      const { zar, usdt } = parsePaymentFromQuery();
+      if (usdt != null && usdt > 0) {
+        els.amountUsdt.textContent = formatUsdt(usdt) + " (locked)";
+      } else if (zar != null && zar > 0) {
+        els.amountUsdt.textContent = "≈ — USDT (live rate unavailable)";
+      }
+    }
+    if (window.PaymentTracker?.refreshQrs) window.PaymentTracker.refreshQrs();
   }
 
   function bindInvoiceFields() {
@@ -182,8 +214,10 @@
     if (zar != null && zar > 0) {
       if (els.amountZar) els.amountZar.textContent = formatZar(zar);
       if (els.amountUsdt) {
-        if (lockedZarPerUsd && lockedZarPerUsd > 0) {
+        if (rateValid && lockedZarPerUsd && lockedZarPerUsd > 0) {
           els.amountUsdt.textContent = "≈ " + formatUsdt(zar / lockedZarPerUsd) + " (locked)";
+        } else if (!rateValid && !demoMode) {
+          els.amountUsdt.textContent = "≈ — USDT (live rate unavailable)";
         } else {
           els.amountUsdt.textContent = "≈ — USDT (awaiting rate)";
         }
@@ -280,19 +314,44 @@
     updateCountdownUi();
   }
 
-  async function fetchUsdZar() {
-    if (demoMode) return 17.45;
-    const url = config.usdZarPriceApiUrl || config.priceApiUrl;
-    if (!url) return null;
+  async function fetchCoingeckoTetherZar() {
+    const url =
+      config.usdZarPriceApiUrl ||
+      "https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=zar";
     try {
       const res = await fetch(url);
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
-      const zar = data?.usd?.zar ?? data?.tether?.zar;
+      const zar = data?.tether?.zar;
       return typeof zar === "number" ? zar : null;
     } catch {
       return null;
     }
+  }
+
+  async function fetchErApiUsdZar() {
+    const url = config.usdZarFallbackApiUrl || "https://open.er-api.com/v6/latest/USD";
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      const zar = data?.rates?.ZAR;
+      return typeof zar === "number" ? zar : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function fetchZarPerUsdt() {
+    if (demoMode) return { rate: 17.45, source: "DEMO" };
+    let rate = await fetchCoingeckoTetherZar();
+    let source = "CoinGecko";
+    if (!zarPerUsdtInBounds(rate)) {
+      rate = await fetchErApiUsdZar();
+      source = "open.er-api.com";
+    }
+    if (!zarPerUsdtInBounds(rate)) return null;
+    return { rate, source };
   }
 
   async function refreshPriceLock(expired) {
@@ -302,28 +361,35 @@
       terminalLog("> price lock expired — fetching USD/ZAR…", "terminal-line--gold");
     }
     try {
-      const zarPerUsd = await fetchUsdZar();
-      if (zarPerUsd == null) {
-        if (els.priceLine) els.priceLine.textContent = "USD/ZAR: unavailable";
-        terminalLog("> WARN: USD/ZAR rate unavailable", "terminal-line--err");
+      const fetched = await fetchZarPerUsdt();
+      if (!fetched) {
+        setRateUnavailableUi();
+        terminalLog("> WARN: USD/ZAR rate unavailable or out of bounds", "terminal-line--err");
         return;
       }
-      lockedZarPerUsd = zarPerUsd;
+      const zarPerUsdt = fetched.rate;
+      rateValid = true;
+      lockedZarPerUsd = zarPerUsdt;
+      rateSourceLabel = fetched.source;
       lockExpiresAt = Date.now() + LOCK_MS;
-      const suffix = demoMode ? " (DEMO)" : " (CoinGecko)";
+      const suffix = demoMode ? " (DEMO)" : "";
       if (els.priceLine) {
         els.priceLine.textContent =
           "USD/ZAR: R " +
-          zarPerUsd.toFixed(4) +
+          zarPerUsdt.toFixed(2) +
           suffix +
           " · USDT≈USD · locked " +
           (config.priceLockMinutes || 15) +
           " min";
       }
+      if (els.qrWrap && isAddressConfigured(getSelectedNetwork())) {
+        els.qrWrap.hidden = false;
+      }
       bindInvoiceFields();
+      setupAddressUi();
       if (window.PaymentTracker?.refreshQrs) window.PaymentTracker.refreshQrs();
       if (expired) {
-        terminalLog("> new lock @ R " + zarPerUsd.toFixed(2) + " / USD", "terminal-line--gold");
+        terminalLog("> new lock @ R " + zarPerUsdt.toFixed(2) + " per USDT", "terminal-line--gold");
       }
     } finally {
       priceRefreshInFlight = false;
@@ -389,9 +455,16 @@
 
     if (configured && els.qrWrap && window.PaymentTracker?.refreshQrs) {
       window.PaymentTracker.refreshQrs();
-    } else if (configured && els.qrWrap) {
+    } else if (configured && els.qrWrap && rateValid) {
       const usdt = lockedUsdtAmount();
-      renderQr(buildSolanaPayUri(network, addr, usdt));
+      if (usdt != null && usdt > 0) {
+        renderQr(buildSolanaPayUri(network, addr, usdt));
+        els.qrWrap.hidden = false;
+      } else {
+        els.qrWrap.hidden = true;
+      }
+    } else if (configured && els.qrWrap && !rateValid) {
+      els.qrWrap.hidden = true;
     } else if (els.qrWrap && !configured) {
       els.qrWrap.innerHTML =
         "<p>QR disabled until receive address is configured in <code>config.js</code>.</p>";
@@ -833,6 +906,7 @@
 
   window.IntakePayment = {
     getLockedZarPerUsd: () => lockedZarPerUsd,
+    isRateValid: () => rateValid,
     isConfirmed: () =>
       paymentConfirmed ||
       (function () {

@@ -11,7 +11,8 @@ const PAY_CONFIG = {
 
   priceLockMinutes: 15,
   usdZarPriceApiUrl:
-    "https://api.coingecko.com/api/v3/simple/price?ids=usd&vs_currencies=zar",
+    "https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=zar",
+  usdZarFallbackApiUrl: "https://open.er-api.com/v6/latest/USD",
 
   primaryNetwork: "solana",
   showEvmNetworks: false,

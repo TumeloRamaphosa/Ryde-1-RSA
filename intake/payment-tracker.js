@@ -161,11 +161,16 @@
 
   function refreshQrs() {
     const fullAmt = window.IntakePayment?.lockedUsdtAmount?.() ?? null;
-    renderQr(document.getElementById("qr-canvas"), buildUri(fullAmt, fullReference));
+    const rateOk = window.IntakePayment?.isRateValid?.() === true;
+    const mainCanvas = document.getElementById("qr-canvas");
+    const mainWrap = document.getElementById("qr-wrap");
+    const showMain = rateOk && fullAmt != null && fullAmt > 0 && !testMode;
+    if (showMain) {
+      renderQr(mainCanvas, buildUri(fullAmt, fullReference));
+    }
+    if (mainWrap) mainWrap.hidden = !showMain;
     renderQr(ui.qrTestCanvas, buildUri(1, testReference));
     if (ui.qrTestWrap) ui.qrTestWrap.hidden = !testMode;
-    const mainWrap = document.getElementById("qr-wrap");
-    if (mainWrap) mainWrap.hidden = !!testMode;
     activeReference = getActiveReference();
     if (ui.referenceLine) {
       ui.referenceLine.textContent =
