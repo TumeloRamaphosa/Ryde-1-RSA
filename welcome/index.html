@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="StudEx client welcome — your VIP arrival and meet-and-greet project with our team."
+    />
+    <title>StudEx — Welcome</title>
+    <link rel="stylesheet" href="../pay/vendor/fonts/fonts.css" />
+    <link rel="stylesheet" href="../pay/styles.css" />
+    <link rel="stylesheet" href="welcome.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="site-header__brand" href="#" onclick="return false" aria-label="StudEx home">
+          <img
+            class="site-header__logo"
+            src="../pay/assets/logo.png"
+            alt=""
+            width="140"
+            height="40"
+            onerror="this.classList.add('is-hidden');this.nextElementSibling.classList.remove('is-hidden');"
+          />
+          <span class="site-header__logo-fallback is-hidden" aria-hidden="true">STUDEX</span>
+        </a>
+        <div class="site-header__meta">
+          <h1 class="site-header__title">Client welcome</h1>
+          <p class="site-header__ref">
+            <span class="label">With</span>
+            <span id="header-with-label">StudEx</span>
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <p class="hero__eyebrow">StudEx × your project</p>
+        <h2 id="hero-title" class="hero__title"><span id="hero-greeting">Welcome</span></h2>
+        <p class="hero__lead">
+          We are glad to be working with
+          <span id="hero-business" class="hero__business">your business</span>
+          on a warmer, smoother VIP arrival experience — from first booking to meet-and-greet on the ground.
+        </p>
+      </section>
+
+      <section class="card" aria-labelledby="building-heading">
+        <h2 id="building-heading">What we&rsquo;re building with you</h2>
+        <p class="lead-copy">
+          Together we are shaping a client-facing flow for VIP arrival assistance and meet-and-greet
+          services: simple intake, clear confirmations, and room for an agent concierge when you are
+          ready. This page keeps you in the loop while we align on details — nothing here is a promise
+          of live production until we agree and configure it together.
+        </p>
+      </section>
+
+      <section class="card" aria-labelledby="work-heading">
+        <h2 id="work-heading">How we&rsquo;ll work together</h2>
+        <ol class="steps steps--four">
+          <li class="step">
+            <span class="step__num">01</span>
+            <h3 class="step__title">Discover</h3>
+            <p>Map how guests book, what you need at intake, and where hand-offs happen today.</p>
+          </li>
+          <li class="step">
+            <span class="step__num">02</span>
+            <h3 class="step__title">Design</h3>
+            <p>Sketch the booking journey, messaging, and concierge touchpoints in plain language.</p>
+          </li>
+          <li class="step">
+            <span class="step__num">03</span>
+            <h3 class="step__title">Build &amp; test</h3>
+            <p>Iterate on forms, automations, and agent tooling with your feedback at each step.</p>
+          </li>
+          <li class="step">
+            <span class="step__num">04</span>
+            <h3 class="step__title">Go live</h3>
+            <p>Launch when you are comfortable — with monitoring and a clear support path.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="card" aria-labelledby="next-heading">
+        <h2 id="next-heading">Next steps</h2>
+        <ul class="next-list">
+          <li>Review this overview and note any must-haves for arrivals, meet-and-greet, and guest comms.</li>
+          <li>Use the chat below when it is open — or watch for a direct note from the StudEx team.</li>
+          <li>When your payment link is ready, it will appear in the section below (configured separately).</li>
+        </ul>
+      </section>
+
+      <p class="contact-line">
+        Questions?
+        <button type="button" class="linkish" id="open-chat">Open chat</button>
+        — we are here to keep things moving.
+      </p>
+
+      <section class="card" id="payment-section" aria-labelledby="pay-heading" hidden>
+        <h2 id="pay-heading">Ready to pay</h2>
+        <p class="lead-copy">
+          When your invoice is set up, continue to the secure USDT payment page.
+        </p>
+        <p class="actions">
+          <a id="pay-link" class="btn btn--primary" href="../pay/">Go to payment</a>
+        </p>
+      </section>
+
+      <footer>
+        No cookies beyond this session&rsquo;s chat ID (session storage). POPIA-conscious by design.
+      </footer>
+    </main>
+
+    <button
+      type="button"
+      id="chat-launcher"
+      class="chat-launcher"
+      aria-label="Open chat"
+      aria-controls="chat-panel"
+      aria-expanded="false"
+    >
+      Chat
+    </button>
+
+    <div id="chat-panel" class="chat-panel" hidden role="dialog" aria-labelledby="chat-panel-title">
+      <div class="chat-panel__head">
+        <h2 id="chat-panel-title" class="chat-panel__title">StudEx chat</h2>
+        <button type="button" id="chat-close" class="chat-panel__close" aria-label="Close chat">
+          &times;
+        </button>
+      </div>
+      <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+      <div id="chat-consent" class="chat-consent" hidden>
+        <p>
+          By sending a message, you agree that StudEx processes it only to respond to you. You may ask
+          for deletion of your chat data at any time.
+        </p>
+        <button type="button" id="chat-consent-accept" class="btn btn--primary">I understand</button>
+      </div>
+      <div id="chat-compose" class="chat-compose" hidden>
+        <label class="sr-only" for="chat-input">Your message</label>
+        <textarea
+          id="chat-input"
+          rows="2"
+          maxlength="1000"
+          placeholder="Type a message…"
+          autocomplete="off"
+        ></textarea>
+        <div class="chat-compose__row">
+          <span id="chat-char-count" class="chat-char-count">0 / 1000</span>
+          <button type="button" id="chat-send" class="btn btn--primary" disabled>Send</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script>
+      (function () {
+        const cfg = typeof WELCOME_CONFIG !== "undefined" ? WELCOME_CONFIG : {};
+
+        function sanitizeText(value) {
+          if (value == null) return "";
+          return String(value).replace(/[\0-\x08\x0B\x0C\x0E-\x1F]/g, "").trim().slice(0, 120);
+        }
+
+        function param(name) {
+          try {
+            return new URLSearchParams(window.location.search).get(name);
+          } catch {
+            return null;
+          }
+        }
+
+        const name =
+          sanitizeText(param("name")) ||
+          sanitizeText(cfg.CLIENT_NAME) ||
+          "";
+        const biz =
+          sanitizeText(param("biz")) ||
+          sanitizeText(cfg.CLIENT_BUSINESS) ||
+          "";
+
+        const greetingEl = document.getElementById("hero-greeting");
+        const businessEl = document.getElementById("hero-business");
+        const headerWith = document.getElementById("header-with-label");
+
+        if (greetingEl) {
+          greetingEl.textContent = name ? "Welcome, " + name : "Welcome";
+        }
+        if (businessEl) {
+          businessEl.textContent = biz || "your business";
+        }
+        if (headerWith && biz) {
+          headerWith.textContent = biz;
+        }
+
+        const paymentSection = document.getElementById("payment-section");
+        const payLink = document.getElementById("pay-link");
+        if (cfg.SHOW_PAYMENT && paymentSection) {
+          paymentSection.hidden = false;
+        }
+        if (payLink && typeof cfg.PAY_URL === "string" && cfg.PAY_URL) {
+          payLink.setAttribute("href", cfg.PAY_URL);
+        }
+      })();
+    </script>
+    <script src="chat.js"></script>
+  </body>
+</html>
