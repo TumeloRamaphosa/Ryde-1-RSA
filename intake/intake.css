@@ -168,6 +168,163 @@
   color: var(--muted);
 }
 
+.pay-test-toggle {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.86rem;
+  margin: 0.5rem 0;
+}
+
+.qr-wrap-test {
+  margin: 0.5rem 0;
+  padding: 0.5rem;
+  max-width: 220px;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.pay-chain-tracker {
+  margin: 0.75rem 0;
+}
+
+.pay-chain-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.35rem;
+}
+
+.pay-chain-step {
+  font-size: 0.68rem;
+  text-align: center;
+  padding: 0.35rem 0.2rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+
+.pay-chain-step.is-active {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: rgba(227, 178, 60, 0.1);
+}
+
+.pay-chain-step.is-done {
+  border-color: var(--orange);
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pay-chain-step {
+    transition: none;
+  }
+}
+
+.pay-tracker-status {
+  margin: 0.35rem 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.pay-tracker-amount--ok {
+  color: var(--teal);
+}
+
+.pay-tracker-amount--warn {
+  color: var(--orange);
+}
+
+.pay-tracker-explorer {
+  display: inline-block;
+  margin: 0.35rem 0;
+  font-size: 0.82rem;
+  color: var(--gold);
+}
+
+.pay-receipt {
+  margin-top: 1rem;
+}
+
+.receipt-card {
+  padding: 1rem;
+  border: 1px solid rgba(227, 178, 60, 0.35);
+  border-radius: 12px;
+  background: rgba(5, 5, 5, 0.65);
+}
+
+.receipt-header {
+  text-align: center;
+  margin-bottom: 0.75rem;
+}
+
+.receipt-logo {
+  max-width: 120px;
+  height: auto;
+  margin: 0 auto 0.35rem;
+}
+
+.receipt-brand {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--orange);
+}
+
+.receipt-title {
+  margin: 0.25rem 0 0;
+  font-weight: 600;
+}
+
+.receipt-dl {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.receipt-dl dt {
+  margin-top: 0.45rem;
+  color: var(--muted);
+}
+
+.receipt-dl dd {
+  margin: 0.1rem 0 0;
+  word-break: break-all;
+}
+
+.receipt-test-banner {
+  margin: 0 0 0.65rem;
+  padding: 0.35rem 0.5rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--orange);
+  border: 1px solid var(--orange);
+  border-radius: 6px;
+}
+
+.receipt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+
+@media print {
+  body.receipt-print-mode * {
+    visibility: hidden;
+  }
+  body.receipt-print-mode .receipt-card,
+  body.receipt-print-mode .receipt-card * {
+    visibility: visible;
+  }
+  body.receipt-print-mode .receipt-card {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+}
+
 .btn--ghost {
   background: transparent;
   border: 1px solid var(--border);

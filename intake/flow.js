@@ -5,6 +5,7 @@
   const cfg = typeof INTAKE_CONFIG !== "undefined" ? INTAKE_CONFIG : {};
   const params = new URLSearchParams(window.location.search);
   const previewPay = params.get("preview") === "1";
+  const demoPay = params.get("demo") === "1";
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function sanitizeText(v, max) {
@@ -31,7 +32,7 @@
   }
 
   function showPaymentUi() {
-    return cfg.SHOW_PAYMENT === true || previewPay;
+    return cfg.SHOW_PAYMENT === true || previewPay || demoPay;
   }
 
   function updateAfterPaymentLock() {
@@ -220,6 +221,10 @@
     }
     if (els.invDate) els.invDate.textContent = client.inv;
     if (els.invSvc) els.invSvc.textContent = client.svc;
+    if (showPaymentUi() && window.PaymentTracker?.startPolling) {
+      window.PaymentTracker.refreshQrs();
+      window.PaymentTracker.startPolling();
+    }
   }
 
   function initStartMech() {

@@ -94,7 +94,35 @@
           </p>
           <p id="price-line" class="pay-meta">USD/ZAR: loading…</p>
           <p id="countdown-line" class="pay-meta">Rate lock: <span id="countdown-value">15:00</span></p>
+          <label class="pay-test-toggle">
+            <input type="checkbox" id="pay-test-toggle" />
+            $1 test payment (separate QR &amp; reference)
+          </label>
           <div id="qr-wrap"><canvas id="qr-canvas" role="img" aria-label="Solana Pay QR"></canvas></div>
+          <div id="qr-wrap-test" class="qr-wrap-test" hidden>
+            <p class="pay-meta">Test payment — 1 USDT</p>
+            <canvas id="qr-canvas-test" role="img" aria-label="Test Solana Pay QR"></canvas>
+          </div>
+          <p class="pay-meta" id="pay-reference-line">Payment reference generates when the panel loads.</p>
+          <div id="pay-chain-tracker" class="pay-chain-tracker" aria-live="polite">
+            <div class="pay-chain-steps">
+              <span class="pay-chain-step is-active" data-stage="waiting">Waiting</span>
+              <span class="pay-chain-step" data-stage="seen">Seen</span>
+              <span class="pay-chain-step" data-stage="confirmed">Confirmed</span>
+              <span class="pay-chain-step" data-stage="finalized">Finalized</span>
+            </div>
+          </div>
+          <p id="pay-tracker-status" class="pay-tracker-status"></p>
+          <p id="pay-tracker-amount" class="pay-tracker-amount"></p>
+          <p id="pay-tracker-sig" class="pay-meta"></p>
+          <a id="pay-tracker-explorer" class="pay-tracker-explorer" href="#" target="_blank" rel="noopener noreferrer" hidden>View on Solana Explorer</a>
+          <div id="pay-receipt-test" class="pay-receipt" hidden>
+            <article id="receipt-content-test" class="receipt-card"></article>
+            <div class="receipt-actions">
+              <button type="button" id="receipt-download-test" class="btn btn--ghost">Download receipt</button>
+              <button type="button" id="receipt-copy-test" class="btn btn--ghost">Copy details</button>
+            </div>
+          </div>
           <p class="pay-warning"><strong>Solana only.</strong> SPL USDT on Solana mainnet. Wrong network can mean lost funds.</p>
           <p class="pay-warning">We never ask for your recovery phrase or private key.</p>
           <div class="address-row">
@@ -128,6 +156,13 @@
         <h2 id="s5h" class="slide-card__title">After <span class="text-accent">payment</span></h2>
         <p id="lunch-text" class="lead-copy">Your host will confirm your next engagement.</p>
         <p class="lead-copy">Studex supplies the coffee and meat.</p>
+        <div id="pay-receipt" class="pay-receipt" hidden>
+          <article id="receipt-content" class="receipt-card"></article>
+          <div class="receipt-actions">
+            <button type="button" id="receipt-download" class="btn btn--primary">Download receipt</button>
+            <button type="button" id="receipt-copy" class="btn btn--ghost">Copy details</button>
+          </div>
+        </div>
       </section>
 
       <section id="section-weekend" class="journey-section slide-card" aria-labelledby="s6h" data-narrate-order="6">
@@ -261,8 +296,10 @@
     <script src="config.js"></script>
     <script src="payment-config.js"></script>
     <script src="../pay/vendor/qrcode.js"></script>
+    <script src="solana-base58.js"></script>
     <script src="studbot-guide.js"></script>
     <script src="payment.js"></script>
+    <script src="payment-tracker.js"></script>
     <script src="flow.js"></script>
     <script src="../welcome/stars.js"></script>
   </body>

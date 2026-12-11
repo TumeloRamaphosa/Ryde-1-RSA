@@ -20,7 +20,7 @@
   }
 
   function showPaymentUi() {
-    return cfg.SHOW_PAYMENT === true || param("preview") === "1";
+    return cfg.SHOW_PAYMENT === true || param("preview") === "1" || param("demo") === "1";
   }
 
   function sectionNarration() {

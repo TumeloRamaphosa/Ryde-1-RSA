@@ -9,7 +9,7 @@ RS1-POC documents phone-local Hermes as the coordination hub and records that a 
 
 ## Client intake (`/intake/`)
 
-Guided static intake on branch `intake-page`: Global Markets overview, StudBot, scripted **Talk to StudBot** guide (on-device voice, no live LLM), optional Solana USDT payment (`SHOW_PAYMENT` off by default; `?preview=1` for internal preview), post-payment line, and weekend ride / restaurant booking summary (localStorage only).
+Continuous-scroll intake on branch `intake-page`: Global Markets through StudBot, scripted guide, gated Solana payment, weekend package (localStorage bookings only), StartMech preview form (not sent), and ecosystem placeholder partner wall.
 
 Example (placeholders only):
 

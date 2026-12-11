@@ -246,15 +246,14 @@
   }
 
   function buildSolanaPayUri(network, addr, usdtAmount) {
+    if (window.PaymentTracker?.buildUri) {
+      return window.PaymentTracker.buildUri(usdtAmount, window.PaymentTracker.getActiveReference());
+    }
     const mint = network.usdtMint;
-    let uri = "solana:" + encodeURIComponent(addr);
     const q = new URLSearchParams();
     q.set("spl-token", mint);
-    if (usdtAmount != null && usdtAmount > 0) {
-      q.set("amount", String(usdtAmount));
-    }
-    uri += "?" + q.toString();
-    return uri;
+    if (usdtAmount != null && usdtAmount > 0) q.set("amount", String(usdtAmount));
+    return "solana:" + addr + "?" + q.toString();
   }
 
   function formatCountdown(msLeft) {
@@ -283,16 +282,6 @@
 
   async function fetchUsdZar() {
     if (demoMode) return 17.45;
-    try {
-      const res = await fetch("https://open.er-api.com/v6/latest/USD");
-      if (res.ok) {
-        const data = await res.json();
-        const zar = data?.rates?.ZAR;
-        if (typeof zar === "number") return zar;
-      }
-    } catch {
-      /* fallback below */
-    }
     const url = config.usdZarPriceApiUrl || config.priceApiUrl;
     if (!url) return null;
     try {
@@ -332,6 +321,7 @@
           " min";
       }
       bindInvoiceFields();
+      if (window.PaymentTracker?.refreshQrs) window.PaymentTracker.refreshQrs();
       if (expired) {
         terminalLog("> new lock @ R " + zarPerUsd.toFixed(2) + " / USD", "terminal-line--gold");
       }
@@ -397,22 +387,11 @@
 
     updatePayNote(network);
 
-    if (configured && els.qrWrap) {
-      let canvas = els.qrWrap.querySelector("#qr-canvas");
-      if (!canvas) {
-        canvas = document.createElement("canvas");
-        canvas.id = "qr-canvas";
-        canvas.setAttribute("role", "img");
-        canvas.setAttribute("aria-label", "Payment QR code");
-        els.qrWrap.innerHTML = "";
-        els.qrWrap.appendChild(canvas);
-        els.qrCanvas = canvas;
-      }
+    if (configured && els.qrWrap && window.PaymentTracker?.refreshQrs) {
+      window.PaymentTracker.refreshQrs();
+    } else if (configured && els.qrWrap) {
       const usdt = lockedUsdtAmount();
-      const payload = isSolanaNetwork(network)
-        ? buildSolanaPayUri(network, addr, usdt)
-        : addr;
-      renderQr(payload);
+      renderQr(buildSolanaPayUri(network, addr, usdt));
     } else if (els.qrWrap && !configured) {
       els.qrWrap.innerHTML =
         "<p>QR disabled until receive address is configured in <code>config.js</code>.</p>";
@@ -842,7 +821,7 @@
       startIncomingPoll();
     }
 
-    if (demoMode) {
+    if (demoMode && !window.PaymentTracker) {
       window.setTimeout(() => {
         clearTerminal();
         terminalLog("$ studex-pay --demo", "terminal-line--gold");

@@ -17,7 +17,8 @@ Single continuous-scroll client journey. **No backend**, no cookies, no analytic
 | `lunch` | Post-payment line |
 | `ref` | Optional reference |
 | `preview=1` | Show Solana payment UI when `SHOW_PAYMENT` is false |
-| `demo=1` | Simulated payment confirmation |
+| `demo=1` | Simulated payment confirmation + mock on-chain tracker |
+| `mock_rpc=1` | Mock RPC polling (screenshots); no live Solana calls |
 
 ## Journey sections
 
@@ -34,4 +35,4 @@ Play journey enables scroll-synced narration (Web Speech API, on-device). Floati
 
 ## Payment
 
-Solana USDT via `payment-config.js` and `payment.js`: Solana Pay QR, 15-minute USD/ZAR lock, signature verify, public RPC poll.
+Solana USDT inline: Solana Pay URI with client-generated `reference`, QR on-page, CoinGecko USD/ZAR lock, read-only tracker (5s poll), optional $1 test QR, branded receipt on confirm (session only). Manual signature verify remains available.
