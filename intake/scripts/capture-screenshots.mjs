@@ -8,7 +8,7 @@ const outDir = process.argv[2]
   ? path.resolve(process.argv[2])
   : path.join(__dirname, "..", "docs", "screenshots");
 const query =
-  "name=Guest&hotel=Placeholder%20Hotel&until=Monday&day1=Arrival%20and%20check-in&day2=Meetings&day3=Depart&driver=Alex&ct_days=2&ct_hotel=Placeholder%20CT%20Hotel&zar=1000&inv=2026-01-15&svc=Arrival%20assistance&lunch=Host%20follow-up&preview=1&demo=1&mock_rpc=1";
+  "name=Guest&hotel=Placeholder%20Hotel&until=Monday&day1=Arrival&day2=Meetings&day3=Depart&driver=Alex&jhb_days=3&jhb_dates=Fri%2011%20%E2%80%93%20Sun%2013%20Dec&ct_days=1&ct_dates=Mon%2014%20Dec&airport=1&zar=1000&inv=2026-01-15&svc=Arrival%20assistance&lunch=Host%20follow-up&preview=1&demo=1&mock_rpc=1";
 const base = "http://127.0.0.1:8765/intake/index.html?" + query;
 
 const captures = [

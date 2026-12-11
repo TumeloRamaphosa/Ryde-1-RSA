@@ -84,10 +84,14 @@
         </ol>
         <article class="driver-card" aria-labelledby="driver-heading">
           <h3 id="driver-heading" class="driver-card__title">Johannesburg / Sandton</h3>
+          <p id="journey-jhb-dates" class="visit-timeline__meta" hidden></p>
           <p id="journey-driver" class="driver-card__name">Your driver: <span id="journey-driver-name">Your driver</span></p>
           <p class="driver-card__note">
-            Chauffeur day access: $500 per day, includes 4 trips a day (reduced from 5–6). On
-            <span id="journey-departure-label">departure</span>, a separate airport transfer applies (see ride package).
+            Chauffeur day access: $500 per day, includes 4 trips a day (reduced from 5–6).
+            <span id="journey-airport-note" hidden>
+              Departure-day airport transfer on <span id="journey-departure-label">departure</span> is listed in the ride
+              package.</span
+            >
           </p>
         </article>
         <article id="journey-cape-town" class="driver-card driver-card--cape" hidden aria-labelledby="cape-heading">
@@ -217,10 +221,10 @@
         <p class="kicker">Weekend</p>
         <h2 id="s6h" class="slide-card__title">Ride <span class="text-accent">package</span></h2>
         <p class="lead-copy">
-          Johannesburg / Sandton: chauffeur-driven day access <strong>$500 per day</strong>, includes
-          <strong>4 trips a day</strong> (reduced from 5–6), today through your departure day. Add
-          <strong>$500</strong> for the departure-day airport transfer (labelled from your link). Cape Town days use the
-          same daily rate when <code>ct_days</code> is set. VIP checkout:
+          Totals use <code>jhb_days</code> and optional <code>jhb_dates</code> for Sandton, <code>ct_days</code> /
+          <code>ct_dates</code> for Cape Town, and <code>airport=1</code> for a <strong>$500</strong> departure transfer
+          labelled from <code>until</code> (without <code>jhb_days</code>, the day counter below applies). Chauffeur rate:
+          <strong>$500 per day</strong>, <strong>4 trips a day</strong> (reduced from 5–6). VIP checkout:
           <strong>$500</strong> with <strong>20% off → $400</strong>. Optional second car: <strong>$100/day</strong>.
           Chauffeur: <strong>George</strong>. Restaurants and destinations are covered within the package.
         </p>

@@ -29,6 +29,18 @@
     return Math.min(14, n);
   }
 
+  function parseJhbDays() {
+    const raw = params.get("jhb_days");
+    if (raw == null || raw === "") return null;
+    const n = parseInt(sanitizeText(raw, 10), 10);
+    if (Number.isNaN(n) || n < 1) return null;
+    return Math.min(14, n);
+  }
+
+  function parseAirportFlag() {
+    return params.get("airport") === "1";
+  }
+
   function parseLockDisc() {
     const raw = params.get("lock_disc");
     if (raw == null || raw === "") return null;
@@ -48,9 +60,12 @@
     day2: q("day2", "Details shared by your host"),
     day3: q("day3", "Details shared by your host"),
     driver: q("driver", "Your driver"),
+    jhbDays: parseJhbDays(),
+    jhbDates: q("jhb_dates", ""),
     ctDays: parseCtDays(),
     ctDates: q("ct_dates", ""),
     ctHotel: q("ct_hotel", "Your host will confirm your stay"),
+    airport: parseAirportFlag(),
     lockDisc: parseLockDisc(),
   };
 
@@ -163,47 +178,60 @@
     return u;
   }
 
+  function sandtonDayCount() {
+    if (client.jhbDays != null) return client.jhbDays;
+    return Math.max(1, parseInt(els.days?.value, 10) || 3);
+  }
+
+  function datedChauffeurLabel(region, dayCount, datesText) {
+    let label =
+      "Chauffeur day access — " +
+      region +
+      " (" +
+      dayCount +
+      " d) — $500/day, " +
+      TRIPS_LABEL;
+    if (datesText) label += " · " + datesText;
+    return label;
+  }
+
   function buildPackage() {
-    const days = Math.max(1, parseInt(els.days?.value, 10) || 3);
-    const second = els.secondCar?.checked;
+    const jhbDays = sandtonDayCount();
     const dep = departureLabel();
 
     const jhbLines = [
       {
-        label:
-          "Chauffeur day access — Johannesburg / Sandton (" +
-          days +
-          " d) — $500/day, " +
-          TRIPS_LABEL,
-        usd: DAILY_USD * days,
+        label: datedChauffeurLabel("Johannesburg / Sandton", jhbDays, client.jhbDates),
+        usd: DAILY_USD * jhbDays,
       },
-      { label: "Departure day airport transfer (" + dep + ")", usd: AIRPORT_USD },
-      { label: "VIP checkout", usd: 400 },
     ];
-    if (second) jhbLines.push({ label: "Second car (" + days + " d)", usd: 100 * days });
-
-    const jhbSubtotal = jhbLines.reduce((s, l) => s + l.usd, 0);
+    const jhbSubtotal = DAILY_USD * jhbDays;
 
     const ctLines = [];
     const ctDays = client.ctDays;
     if (ctDays > 0) {
       ctLines.push({
-        label:
-          "Chauffeur day access — Cape Town (" +
-          ctDays +
-          " d) — $500/day, " +
-          TRIPS_LABEL,
+        label: datedChauffeurLabel("Cape Town", ctDays, client.ctDates),
         usd: DAILY_USD * ctDays,
       });
     }
-    const ctSubtotal = ctLines.reduce((s, l) => s + l.usd, 0);
+    const ctSubtotal = DAILY_USD * ctDays;
+
+    const airportUsd = client.airport ? AIRPORT_USD : 0;
+    const airportLabel = client.airport
+      ? "Departure day airport transfer (" + dep + ")"
+      : "";
+
+    const grandTotal = jhbSubtotal + ctSubtotal + airportUsd;
 
     return {
       jhbLines,
       jhbSubtotal,
       ctLines,
       ctSubtotal,
-      grandTotal: jhbSubtotal + ctSubtotal,
+      airportUsd,
+      airportLabel,
+      grandTotal,
     };
   }
 
@@ -227,6 +255,14 @@
         "</ul><p class=\"pkg-summary__subtotal\">Subtotal: $" +
         pkg.ctSubtotal.toLocaleString() +
         " USD</p></div>";
+    }
+    if (pkg.airportUsd > 0) {
+      html +=
+        '<div class="pkg-summary__group"><strong>Departure</strong><ul><li>' +
+        escapeHtml(pkg.airportLabel) +
+        " — $" +
+        pkg.airportUsd.toLocaleString() +
+        "</li></ul></div>";
     }
     html +=
       '<p class="pkg-summary__grand"><strong>Grand total: $' +
@@ -291,6 +327,9 @@
       });
       text += "Subtotal: $" + pkg.ctSubtotal + " USD\n";
     }
+    if (pkg.airportUsd > 0) {
+      text += "\nDeparture:\n- " + pkg.airportLabel + ": $" + pkg.airportUsd + "\n";
+    }
     if (bookings.length) {
       text += "\nBooking requests (host confirms):\n";
       bookings.forEach((b) => {
@@ -348,6 +387,17 @@
     if (driverName) driverName.textContent = client.driver;
     const depLabel = document.getElementById("journey-departure-label");
     if (depLabel) depLabel.textContent = departureLabel();
+    const jhbDatesEl = document.getElementById("journey-jhb-dates");
+    if (jhbDatesEl) {
+      if (client.jhbDates) {
+        jhbDatesEl.textContent = client.jhbDates;
+        jhbDatesEl.hidden = false;
+      } else {
+        jhbDatesEl.hidden = true;
+      }
+    }
+    const airportNote = document.getElementById("journey-airport-note");
+    if (airportNote) airportNote.hidden = !client.airport;
 
     const ctCard = document.getElementById("journey-cape-town");
     if (ctCard) {
@@ -448,6 +498,10 @@
     const greeting = document.getElementById("intake-greeting");
     if (greeting) greeting.textContent = "Hello, " + client.name;
     if (els.lunchText) els.lunchText.textContent = client.lunch;
+    if (client.jhbDays != null && els.days) {
+      els.days.value = String(client.jhbDays);
+      els.days.disabled = true;
+    }
 
     setupPaymentGate();
     initClientJourney();

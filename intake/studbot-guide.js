@@ -43,7 +43,7 @@
       "section-after-payment":
         "After payment is confirmed, your next engagement details appear here. Studex supplies the coffee and meat for your visit.",
       "section-weekend":
-        "The ride package totals Johannesburg and Sandton chauffeur days at five hundred per day, plus five hundred for the departure airport transfer, plus Cape Town days at the same rate when enabled. Subtotals and a grand total appear on page. Membership lock-in keeps today's membership price when you commit. VIP checkout and optional second car are unchanged. George is your chauffeur. Tang and Blockman tabs add booking requests to your summary only.",
+        "Ride package totals use jhb days and optional jhb dates for Sandton, ct days for Cape Town, and airport equals one for a five hundred dollar transfer on your until day. Grand total is Sandton subtotal plus Cape Town subtotal plus airport when set. Membership lock-in keeps today's membership price when you commit. George is your chauffeur. Tang and Blockman tabs add booking requests to your summary only.",
       "section-startmech":
         "StartMech is where your company profile will live so Studex agents can work with your context. The form below is a preview — nothing is sent yet.",
       "section-ecosystem":
