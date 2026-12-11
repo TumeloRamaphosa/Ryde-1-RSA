@@ -843,6 +843,37 @@
   font-size: 0.9rem;
 }
 
+.uba-deck-stats {
+  margin: 1rem 0 0;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(5, 5, 5, 0.35);
+}
+
+.uba-deck-stats__title {
+  margin: 0 0 0.5rem;
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--orange);
+}
+
+.uba-deck-stats__list {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.uba-deck-stats__list li {
+  margin-bottom: 0.45rem;
+}
+
+.uba-deck-stats__list li:last-child {
+  margin-bottom: 0;
+}
+
 .embed-video {
   position: relative;
   width: 100%;

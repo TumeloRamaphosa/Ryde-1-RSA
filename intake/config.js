@@ -4,7 +4,7 @@
 /* eslint-disable no-unused-vars */
 
 const INTAKE_CONFIG = {
-  SHOW_PAYMENT: false,
+  SHOW_PAYMENT: true,
   CHAT_ENABLED: false,
   VIDEO_1_URL: "https://www.youtube-nocookie.com/embed/DM79Iog_ZF8",
   VIDEO_2_URL: "",
