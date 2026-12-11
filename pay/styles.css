@@ -346,6 +346,12 @@ address {
   margin: 0.85rem 0 0;
 }
 
+.actions--row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .terminal-card__head {
   display: flex;
   flex-wrap: wrap;

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="StudEx payment request — pay in USDT on Polygon or Ethereum." />
+    <meta name="description" content="StudEx payment request — pay in USDT on Solana (primary) or EVM." />
     <title>StudEx — Payment request</title>
     <link rel="stylesheet" href="vendor/fonts/fonts.css" />
     <link rel="stylesheet" href="styles.css" />
@@ -24,9 +24,9 @@
         </a>
         <div class="site-header__meta">
           <h1 class="site-header__title">Payment request</h1>
-          <p class="site-header__ref">
+          <p id="header-reference-row" class="site-header__ref" hidden>
             <span class="label">Reference</span>
-            <span id="header-reference">REF-PLACEHOLDER</span>
+            <span id="header-reference">—</span>
           </p>
         </div>
       </div>
@@ -34,7 +34,7 @@
 
     <main>
       <div id="config-banner" class="banner banner--alert" role="alert">
-        <strong>Address not configured.</strong> Set <code>RECEIVE_ADDRESS</code> in
+        <strong>Address not configured.</strong> Set the public receive address in
         <code>pay/config.js</code> before going live. QR and copy stay disabled until then.
       </div>
 
@@ -55,8 +55,8 @@
               </dd>
             </dl>
             <dl class="meta-dl">
-              <dt>Reference</dt>
-              <dd id="detail-reference">REF-PLACEHOLDER</dd>
+              <dt id="reference-dt" hidden>Reference</dt>
+              <dd id="reference-row" hidden><span id="detail-reference">—</span></dd>
               <dt>Network</dt>
               <dd>
                 <select id="network-select" name="network" aria-label="Payment network"></select>
@@ -64,17 +64,7 @@
             </dl>
             <div class="pay-note" aria-labelledby="notice-heading">
               <h3 id="notice-heading">Pay in USDT</h3>
-              <ul>
-                <li>
-                  Send <strong>USDT</strong> on <strong>Polygon</strong> (recommended, lower fees) or
-                  <strong>Ethereum</strong> as fallback.
-                </li>
-                <li>
-                  Only USDT on those networks. Wrong network or token can mean
-                  <strong>lost funds</strong>.
-                </li>
-                <li>StudEx will <strong>never</strong> ask for your recovery phrase or private key.</li>
-              </ul>
+              <ul id="pay-note-list"></ul>
             </div>
           </div>
           <div class="invoice-col invoice-col--pay">
@@ -83,9 +73,7 @@
               <canvas id="qr-canvas" role="img" aria-label="QR code for receive address"></canvas>
             </div>
             <div class="address-row">
-              <address id="receive-address" aria-label="USDT receive address"
-                >0xYOUR_METAMASK_ADDRESS_HERE</address
-              >
+              <address id="receive-address" aria-label="USDT receive address"></address>
               <button type="button" id="copy-address" class="btn btn--outline">
                 Copy
               </button>
@@ -97,10 +85,10 @@
       <section class="card" aria-labelledby="verify-heading">
         <h2 id="verify-heading">Verify payment</h2>
         <p class="hint">
-          One address cannot identify who paid. After sending, paste your <strong>transaction hash</strong>.
+          One address cannot identify who paid. After sending, paste your transaction signature or hash.
         </p>
         <div class="field">
-          <label for="tx-hash">Transaction hash</label>
+          <label id="tx-hash-label" for="tx-hash">Transaction signature</label>
           <input
             id="tx-hash"
             name="tx-hash"
@@ -111,8 +99,9 @@
             placeholder="0x..."
           />
         </div>
-        <p class="actions">
+        <p class="actions actions--row">
           <button type="button" class="btn btn--primary" id="check-tx">Check transaction</button>
+          <button type="button" class="btn btn--outline" id="poll-incoming">Poll incoming (Solana)</button>
         </p>
       </section>
 

@@ -2,9 +2,11 @@
   "use strict";
 
   const config = typeof PAY_CONFIG !== "undefined" ? PAY_CONFIG : {};
-  const PLACEHOLDER = "0xYOUR_METAMASK_ADDRESS_HERE";
+  const SOL_PLACEHOLDER = "YOUR_SOLANA_ADDRESS_HERE";
+  const EVM_PLACEHOLDER = "0xYOUR_METAMASK_ADDRESS_HERE";
   const LOCK_MS = (config.priceLockMinutes || 15) * 60 * 1000;
   const URGENT_MS = 2 * 60 * 1000;
+  const INCOMING_POLL_MS = 15000;
 
   const params = new URLSearchParams(window.location.search);
   const demoMode = params.get("demo") === "1";
@@ -13,7 +15,10 @@
     configBanner: document.getElementById("config-banner"),
     demoBanner: document.getElementById("demo-banner"),
     headerReference: document.getElementById("header-reference"),
+    headerReferenceRow: document.getElementById("header-reference-row"),
     detailReference: document.getElementById("detail-reference"),
+    referenceRow: document.getElementById("reference-row"),
+    referenceDt: document.getElementById("reference-dt"),
     amountZar: document.getElementById("amount-zar"),
     amountUsdt: document.getElementById("amount-usdt"),
     receiveAddress: document.getElementById("receive-address"),
@@ -22,34 +27,94 @@
     qrCanvas: document.getElementById("qr-canvas"),
     networkSelect: document.getElementById("network-select"),
     txHash: document.getElementById("tx-hash"),
+    txHashLabel: document.getElementById("tx-hash-label"),
     checkBtn: document.getElementById("check-tx"),
+    pollBtn: document.getElementById("poll-incoming"),
     terminal: document.getElementById("terminal"),
     progressBar: document.getElementById("progress-bar"),
     priceLine: document.getElementById("price-line"),
     countdownLine: document.getElementById("countdown-line"),
     countdownValue: document.getElementById("countdown-value"),
+    payNoteList: document.getElementById("pay-note-list"),
   };
 
   let pollTimer = null;
   let demoTimer = null;
   let countdownTimer = null;
-  let lockedZarPerUsdt = null;
+  let incomingPollTimer = null;
+  let lockedZarPerUsd = null;
   let lockExpiresAt = 0;
   let priceRefreshInFlight = false;
+  let lastSeenIncomingSig = null;
 
-  function parseAmountZar() {
-    const q = params.get("amount");
-    if (q != null && q !== "" && !Number.isNaN(Number(q))) {
-      return Math.max(0, Number(q));
+  function getNetwork(id) {
+    const key = id || config.primaryNetwork;
+    return config.networks?.[key] || config.networks?.[config.primaryNetwork];
+  }
+
+  function getSelectedNetwork() {
+    const id = els.networkSelect ? els.networkSelect.value : config.primaryNetwork;
+    return getNetwork(id);
+  }
+
+  function isSolanaNetwork(network) {
+    return (network?.type || network?.id) === "solana";
+  }
+
+  function receiveForNetwork(network) {
+    if (isSolanaNetwork(network)) {
+      return (config.RECEIVE_ADDRESS_SOLANA || "").trim();
     }
-    const fromConfig = Number(config.AMOUNT_ZAR);
-    return Number.isFinite(fromConfig) ? Math.max(0, fromConfig) : 0;
+    return (config.RECEIVE_ADDRESS_EVM || config.RECEIVE_ADDRESS || "").trim();
+  }
+
+  function isPlaceholderAddress(network, addr) {
+    if (!addr) return true;
+    if (isSolanaNetwork(network)) {
+      return (
+        addr === SOL_PLACEHOLDER ||
+        addr.toLowerCase() === SOL_PLACEHOLDER.toLowerCase()
+      );
+    }
+    return addr.toLowerCase() === EVM_PLACEHOLDER.toLowerCase();
+  }
+
+  function isAddressConfigured(network) {
+    network = network || getSelectedNetwork();
+    const addr = receiveForNetwork(network);
+    if (isSolanaNetwork(network)) {
+      return addr.length >= 32 && addr.length <= 44 && !isPlaceholderAddress(network, addr);
+    }
+    return addr.length >= 42 && addr.startsWith("0x") && !isPlaceholderAddress(network, addr);
   }
 
   function parseReference() {
     const q = params.get("ref");
-    if (q && String(q).trim()) return String(q).trim().slice(0, 64);
-    return String(config.REFERENCE || "REF-PLACEHOLDER").trim();
+    return q && String(q).trim() ? String(q).trim().slice(0, 64) : null;
+  }
+
+  /** @returns {{ zar: number|null, usdt: number|null }} */
+  function parsePaymentFromQuery() {
+    const zarRaw = params.get("zar");
+    const usdtRaw = params.get("amount");
+    let zar = null;
+    let usdt = null;
+    if (zarRaw != null && zarRaw !== "" && !Number.isNaN(Number(zarRaw))) {
+      zar = Math.max(0, Number(zarRaw));
+    }
+    if (usdtRaw != null && usdtRaw !== "" && !Number.isNaN(Number(usdtRaw))) {
+      usdt = Math.max(0, Number(usdtRaw));
+    }
+    return { zar, usdt };
+  }
+
+  function lockedUsdtAmount() {
+    const { zar, usdt } = parsePaymentFromQuery();
+    if (usdt != null && usdt > 0) return usdt;
+    if (zar != null && zar > 0 && lockedZarPerUsd && lockedZarPerUsd > 0) {
+      return zar / lockedZarPerUsd;
+    }
+    return null;
   }
 
   function formatZar(value) {
@@ -62,26 +127,56 @@
     );
   }
 
-  function isAddressConfigured() {
-    const addr = (config.RECEIVE_ADDRESS || "").trim();
+  function formatUsdt(value) {
     return (
-      addr.length >= 42 &&
-      addr.startsWith("0x") &&
-      addr.toLowerCase() !== PLACEHOLDER.toLowerCase()
+      value.toLocaleString("en-ZA", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 6,
+      }) + " USDT"
     );
   }
 
-  function normalizeAddress(addr) {
-    return (addr || "").toLowerCase().replace(/^0x/, "");
+  function bindInvoiceFields() {
+    const ref = parseReference();
+    if (els.headerReference) els.headerReference.textContent = ref || "—";
+    if (els.detailReference) els.detailReference.textContent = ref || "—";
+    const showRef = !!ref;
+    if (els.referenceRow) els.referenceRow.hidden = !showRef;
+    if (els.referenceDt) els.referenceDt.hidden = !showRef;
+    if (els.headerReferenceRow) els.headerReferenceRow.hidden = !showRef;
+
+    const { zar, usdt } = parsePaymentFromQuery();
+    refreshAmountDisplay(zar, usdt);
+    return { zar, usdt };
   }
 
-  function padAddressTopic(addr) {
-    const hex = normalizeAddress(addr);
-    return "0x" + hex.padStart(64, "0");
-  }
-
-  function isValidTxHash(hash) {
-    return /^0x[a-fA-F0-9]{64}$/.test((hash || "").trim());
+  function refreshAmountDisplay(zar, usdt) {
+    if (!zar && !usdt) {
+      if (els.amountZar) els.amountZar.textContent = "—";
+      if (els.amountUsdt) els.amountUsdt.textContent = "Add ?zar= or ?amount= to the link";
+      return;
+    }
+    if (usdt != null && usdt > 0) {
+      if (els.amountUsdt) els.amountUsdt.textContent = formatUsdt(usdt) + " (locked)";
+      if (els.amountZar) {
+        if (lockedZarPerUsd && lockedZarPerUsd > 0) {
+          els.amountZar.textContent = formatZar(usdt * lockedZarPerUsd);
+        } else {
+          els.amountZar.textContent = "—";
+        }
+      }
+      return;
+    }
+    if (zar != null && zar > 0) {
+      if (els.amountZar) els.amountZar.textContent = formatZar(zar);
+      if (els.amountUsdt) {
+        if (lockedZarPerUsd && lockedZarPerUsd > 0) {
+          els.amountUsdt.textContent = "≈ " + formatUsdt(zar / lockedZarPerUsd) + " (locked)";
+        } else {
+          els.amountUsdt.textContent = "≈ — USDT (awaiting rate)";
+        }
+      }
+    }
   }
 
   function terminalLog(text, className) {
@@ -106,16 +201,13 @@
     els.progressBar.classList.toggle("is-active", !!active);
   }
 
-  function getSelectedNetwork() {
-    const id = els.networkSelect ? els.networkSelect.value : config.primaryNetwork;
-    return config.networks[id] || config.networks[config.primaryNetwork];
-  }
-
   function populateNetworks() {
     if (!els.networkSelect || !config.networks) return;
     els.networkSelect.innerHTML = "";
-    const order = ["polygon", "ethereum"].filter((k) => config.networks[k]);
+    const order = ["solana"];
+    if (config.showEvmNetworks !== false) order.push("polygon", "ethereum");
     for (const key of order) {
+      if (!config.networks[key]) continue;
       const n = config.networks[key];
       const opt = document.createElement("option");
       opt.value = key;
@@ -125,29 +217,32 @@
     }
   }
 
-  function bindInvoiceFields() {
-    const ref = parseReference();
-    const zar = parseAmountZar();
-    if (els.headerReference) els.headerReference.textContent = ref;
-    if (els.detailReference) els.detailReference.textContent = ref;
-    if (els.amountZar) els.amountZar.textContent = formatZar(zar);
-    return zar;
+  function updatePayNote(network) {
+    if (!els.payNoteList) return;
+    if (isSolanaNetwork(network)) {
+      els.payNoteList.innerHTML =
+        "<li>Send <strong>SPL USDT</strong> on <strong>Solana</strong> (recommended).</li>" +
+        "<li>Scan the Solana Pay QR or paste your <strong>transaction signature</strong> after sending.</li>" +
+        "<li>Wrong network or token can mean <strong>lost funds</strong>.</li>" +
+        "<li>StudEx will <strong>never</strong> ask for your recovery phrase or private key.</li>";
+    } else {
+      els.payNoteList.innerHTML =
+        "<li>Send <strong>USDT</strong> on this EVM network (secondary).</li>" +
+        "<li>Only USDT on the selected chain. Wrong network or token can mean <strong>lost funds</strong>.</li>" +
+        "<li>StudEx will <strong>never</strong> ask for your recovery phrase or private key.</li>";
+    }
   }
 
-  function updateUsdtEquivalent(amountZar) {
-    if (!els.amountUsdt) return;
-    if (!lockedZarPerUsdt || lockedZarPerUsdt <= 0) {
-      els.amountUsdt.textContent = "≈ — USDT (awaiting rate)";
-      return;
+  function buildSolanaPayUri(network, addr, usdtAmount) {
+    const mint = network.usdtMint;
+    let uri = "solana:" + encodeURIComponent(addr);
+    const q = new URLSearchParams();
+    q.set("spl-token", mint);
+    if (usdtAmount != null && usdtAmount > 0) {
+      q.set("amount", String(usdtAmount));
     }
-    const usdt = amountZar / lockedZarPerUsdt;
-    els.amountUsdt.textContent =
-      "≈ " +
-      usdt.toLocaleString("en-ZA", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 6,
-      }) +
-      " USDT (locked)";
+    uri += "?" + q.toString();
+    return uri;
   }
 
   function formatCountdown(msLeft) {
@@ -157,19 +252,12 @@
     return mm + ":" + ss;
   }
 
-  function tickCountdown() {
-    const left = lockExpiresAt - Date.now();
-    if (els.countdownValue) {
-      els.countdownValue.textContent = formatCountdown(left);
-    }
-  }
-
   function updateCountdownUi() {
     const left = lockExpiresAt - Date.now();
     if (els.countdownLine) {
       els.countdownLine.classList.toggle("countdown--urgent", left > 0 && left < URGENT_MS);
     }
-    tickCountdown();
+    if (els.countdownValue) els.countdownValue.textContent = formatCountdown(left);
     if (left <= 0 && lockExpiresAt > 0 && !priceRefreshInFlight) {
       refreshPriceLock(true);
     }
@@ -181,14 +269,25 @@
     updateCountdownUi();
   }
 
-  async function fetchUsdtZar() {
-    if (demoMode) return 18.25;
-    if (!config.priceApiUrl) return null;
+  async function fetchUsdZar() {
+    if (demoMode) return 17.45;
     try {
-      const res = await fetch(config.priceApiUrl);
+      const res = await fetch("https://open.er-api.com/v6/latest/USD");
+      if (res.ok) {
+        const data = await res.json();
+        const zar = data?.rates?.ZAR;
+        if (typeof zar === "number") return zar;
+      }
+    } catch {
+      /* fallback below */
+    }
+    const url = config.usdZarPriceApiUrl || config.priceApiUrl;
+    if (!url) return null;
+    try {
+      const res = await fetch(url);
       if (!res.ok) throw new Error("HTTP " + res.status);
       const data = await res.json();
-      const zar = data?.tether?.zar;
+      const zar = data?.usd?.zar ?? data?.tether?.zar;
       return typeof zar === "number" ? zar : null;
     } catch {
       return null;
@@ -199,32 +298,30 @@
     if (priceRefreshInFlight) return;
     priceRefreshInFlight = true;
     if (expired) {
-      terminalLog("> price lock expired — fetching USDT/ZAR…", "terminal-line--gold");
+      terminalLog("> price lock expired — fetching USD/ZAR…", "terminal-line--gold");
     }
     try {
-      const zar = await fetchUsdtZar();
-      if (zar == null) {
-        if (els.priceLine) {
-          els.priceLine.textContent = "USDT/ZAR: unavailable (price API unreachable)";
-        }
-        terminalLog("> WARN: USDT/ZAR rate unavailable", "terminal-line--err");
+      const zarPerUsd = await fetchUsdZar();
+      if (zarPerUsd == null) {
+        if (els.priceLine) els.priceLine.textContent = "USD/ZAR: unavailable";
+        terminalLog("> WARN: USD/ZAR rate unavailable", "terminal-line--err");
         return;
       }
-      lockedZarPerUsdt = zar;
+      lockedZarPerUsd = zarPerUsd;
       lockExpiresAt = Date.now() + LOCK_MS;
       const suffix = demoMode ? " (DEMO)" : " (CoinGecko)";
       if (els.priceLine) {
         els.priceLine.textContent =
-          "USDT/ZAR: R " +
-          zar.toFixed(4) +
+          "USD/ZAR: R " +
+          zarPerUsd.toFixed(4) +
           suffix +
-          " — locked for " +
+          " · USDT≈USD · locked " +
           (config.priceLockMinutes || 15) +
           " min";
       }
-      updateUsdtEquivalent(parseAmountZar());
+      bindInvoiceFields();
       if (expired) {
-        terminalLog("> new lock @ R " + zar.toFixed(4) + " / USDT", "terminal-line--gold");
+        terminalLog("> new lock @ R " + zarPerUsd.toFixed(2) + " / USD", "terminal-line--gold");
       }
     } finally {
       priceRefreshInFlight = false;
@@ -233,6 +330,11 @@
 
   function renderQr(text) {
     if (!els.qrCanvas || typeof qrcode === "undefined") return;
+    if (!els.qrWrap) return;
+    if (!els.qrWrap.querySelector("canvas")) {
+      els.qrWrap.innerHTML = "";
+      els.qrWrap.appendChild(els.qrCanvas);
+    }
     const qr = qrcode(0, "M");
     qr.addData(text);
     qr.make();
@@ -257,28 +359,61 @@
   }
 
   function setupAddressUi() {
-    const configured = isAddressConfigured();
-    const addr = configured ? config.RECEIVE_ADDRESS : PLACEHOLDER;
+    const network = getSelectedNetwork();
+    const configured = isAddressConfigured(network);
+    const addr = configured ? receiveForNetwork(network) : isSolanaNetwork(network) ? SOL_PLACEHOLDER : EVM_PLACEHOLDER;
 
     if (els.receiveAddress) els.receiveAddress.textContent = addr;
-    if (els.configBanner) els.configBanner.hidden = configured;
+    if (els.configBanner) {
+      els.configBanner.hidden = configured;
+      els.configBanner.textContent = "";
+      els.configBanner.innerHTML =
+        "<strong>Address not configured.</strong> Set the public receive address in <code>pay/config.js</code>. QR and copy stay disabled until then.";
+    }
 
     if (els.qrWrap) els.qrWrap.classList.toggle("is-disabled", !configured);
 
-    if (configured && els.qrCanvas) {
-      renderQr(addr);
+    if (els.txHashLabel) {
+      els.txHashLabel.textContent = isSolanaNetwork(network)
+        ? "Transaction signature"
+        : "Transaction hash";
+    }
+    if (els.txHash) {
+      els.txHash.placeholder = isSolanaNetwork(network) ? "base58 signature…" : "0x…";
+    }
+    if (els.pollBtn) els.pollBtn.hidden = !isSolanaNetwork(network);
+
+    updatePayNote(network);
+
+    if (configured && els.qrWrap) {
+      let canvas = els.qrWrap.querySelector("#qr-canvas");
+      if (!canvas) {
+        canvas = document.createElement("canvas");
+        canvas.id = "qr-canvas";
+        canvas.setAttribute("role", "img");
+        canvas.setAttribute("aria-label", "Payment QR code");
+        els.qrWrap.innerHTML = "";
+        els.qrWrap.appendChild(canvas);
+        els.qrCanvas = canvas;
+      }
+      const usdt = lockedUsdtAmount();
+      const payload = isSolanaNetwork(network)
+        ? buildSolanaPayUri(network, addr, usdt)
+        : addr;
+      renderQr(payload);
     } else if (els.qrWrap && !configured) {
       els.qrWrap.innerHTML =
-        "<p>QR disabled until <code>RECEIVE_ADDRESS</code> is set in <code>config.js</code>.</p>";
+        "<p>QR disabled until receive address is configured in <code>config.js</code>.</p>";
     }
 
     if (els.copyBtn) els.copyBtn.disabled = !configured;
   }
 
   async function copyAddress() {
-    if (!isAddressConfigured()) return;
+    const network = getSelectedNetwork();
+    if (!isAddressConfigured(network)) return;
     try {
-      await navigator.clipboard.writeText(config.RECEIVE_ADDRESS);
+      await navigator.clipboard.writeText(receiveForNetwork(network));
       terminalLog("> address copied to clipboard", "terminal-line--muted");
     } catch {
       terminalLog("> copy failed (select address manually)", "terminal-line--warn");
@@ -305,8 +440,21 @@
     throw lastErr || new Error("All RPC endpoints failed");
   }
 
-  function findUsdtTransferLog(receipt, network) {
-    const receive = padAddressTopic(config.RECEIVE_ADDRESS);
+  function isValidEvmHash(hash) {
+    return /^0x[a-fA-F0-9]{64}$/.test((hash || "").trim());
+  }
+
+  function isValidSolanaSig(sig) {
+    return /^[1-9A-HJ-NP-Za-km-z]{87,88}$/.test((sig || "").trim());
+  }
+
+  function padAddressTopic(addr) {
+    const hex = (addr || "").toLowerCase().replace(/^0x/, "");
+    return "0x" + hex.padStart(64, "0");
+  }
+
+  function findEvmUsdtTransfer(receipt, network, receiveEvm) {
+    const receive = padAddressTopic(receiveEvm);
     const contract = (network.usdtContract || "").toLowerCase();
     for (const log of receipt.logs || []) {
       if ((log.address || "").toLowerCase() !== contract) continue;
@@ -318,7 +466,7 @@
     return null;
   }
 
-  function formatUsdtAmount(hexData, decimals) {
+  function formatEvmUsdtAmount(hexData, decimals) {
     const bn = BigInt(hexData);
     const div = BigInt(10 ** decimals);
     const whole = bn / div;
@@ -327,10 +475,130 @@
     return fracStr ? whole.toString() + "." + fracStr : whole.toString();
   }
 
-  async function checkTransaction(hash, options) {
+  function solanaUsdtReceived(tx, owner, mint) {
+    if (!tx?.meta) return null;
+    const pre = new Map();
+    for (const b of tx.meta.preTokenBalances || []) {
+      if (b.mint === mint && b.owner === owner) {
+        pre.set(b.accountIndex, Number(b.uiTokenAmount?.uiAmount || 0));
+      }
+    }
+    let best = 0;
+    for (const b of tx.meta.postTokenBalances || []) {
+      if (b.mint !== mint || b.owner !== owner) continue;
+      const after = Number(b.uiTokenAmount?.uiAmount || 0);
+      const before = pre.has(b.accountIndex) ? pre.get(b.accountIndex) : 0;
+      const delta = after - before;
+      if (delta > best) best = delta;
+    }
+    if (best > 0) return { amount: best };
+    return null;
+  }
+
+  async function checkSolanaSignature(sig, options) {
+    const silent = options && options.silent;
+    const network = getSelectedNetwork();
+    const required = network.requiredConfirmations || 32;
+    const owner = receiveForNetwork(network);
+    const mint = network.usdtMint;
+
+    if (!silent) {
+      if (!options?.keepLog) clearTerminal();
+      terminalLog("$ studex-pay --verify " + sig.slice(0, 12) + "…");
+      terminalLog("> network: " + network.label);
+    }
+
+    if (!isAddressConfigured(network)) {
+      terminalLog("> ERROR: receive address not configured", "terminal-line--err");
+      setProgress(0, false);
+      return;
+    }
+
+    if (!isValidSolanaSig(sig)) {
+      terminalLog("> ERROR: invalid signature (base58, ~88 chars)", "terminal-line--err");
+      setProgress(0, false);
+      return;
+    }
+
+    setProgress(10, true);
+    terminalLog("> status: waiting…", "terminal-line--warn");
+
+    let statuses;
+    try {
+      statuses = await rpcCall(network, "getSignatureStatuses", [[sig], { searchTransactionHistory: true }]);
+    } catch (e) {
+      terminalLog("> ERROR: RPC — " + e.message, "terminal-line--err");
+      setProgress(0, false);
+      return;
+    }
+
+    const st = statuses?.value?.[0];
+    if (!st) {
+      terminalLog("> status: not found (pending or unknown signature)", "terminal-line--warn");
+      setProgress(12, true);
+      schedulePoll(sig, "solana");
+      return;
+    }
+
+    if (st.err) {
+      terminalLog("> status: FAILED on-chain", "terminal-line--err");
+      setProgress(100, false);
+      return;
+    }
+
+    terminalLog("> status: seen (slot " + st.slot + ")", "terminal-line--muted");
+
+    let tx;
+    try {
+      tx = await rpcCall(network, "getTransaction", [
+        sig,
+        { encoding: "jsonParsed", maxSupportedTransactionVersion: 0 },
+      ]);
+    } catch (e) {
+      terminalLog("> WARN: could not load tx — " + e.message, "terminal-line--warn");
+    }
+
+    const received = tx ? solanaUsdtReceived(tx, owner, mint) : null;
+    if (!received) {
+      terminalLog(
+        "> ERROR: no SPL USDT credit to receive address (wrong token/network?)",
+        "terminal-line--err"
+      );
+      setProgress(100, false);
+      return;
+    }
+
+    terminalLog("> matched USDT amount: " + received.amount + " USDT");
+
+    const conf = st.confirmations ?? 0;
+    const status = st.confirmationStatus;
+    const done =
+      status === "finalized" || (typeof conf === "number" && conf >= required);
+    terminalLog(
+      "> confirmations: " +
+        (status || conf) +
+        (typeof conf === "number" ? " (" + conf + "/" + required + ")" : ""),
+      done ? "terminal-line--muted" : "terminal-line--warn"
+    );
+
+    const pct =
+      typeof conf === "number" ? Math.min(100, (conf / required) * 100) : status === "finalized" ? 100 : 40;
+    setProgress(pct, !done);
+
+    if (done) {
+      terminalLog("> status: CONFIRMED", "terminal-line--gold");
+      setProgress(100, false);
+      stopPoll();
+    } else {
+      schedulePoll(sig, "solana");
+    }
+  }
+
+  async function checkEvmTransaction(hash, options) {
     const silent = options && options.silent;
     const network = getSelectedNetwork();
     const required = network.requiredConfirmations || 12;
+    const receiveEvm = receiveForNetwork(network);
 
     if (!silent) {
       clearTerminal();
@@ -338,13 +606,13 @@
       terminalLog("> network: " + network.label);
     }
 
-    if (!isAddressConfigured()) {
+    if (!isAddressConfigured(network)) {
       terminalLog("> ERROR: receive address not configured", "terminal-line--err");
       setProgress(0, false);
       return;
     }
 
-    if (!isValidTxHash(hash)) {
+    if (!isValidEvmHash(hash)) {
       terminalLog("> ERROR: invalid tx hash (expected 0x + 64 hex)", "terminal-line--err");
       setProgress(0, false);
       return;
@@ -365,7 +633,7 @@
     if (!receipt) {
       terminalLog("> status: pending (not mined yet)", "terminal-line--warn");
       setProgress(15, true);
-      schedulePoll(hash);
+      schedulePoll(hash, "evm");
       return;
     }
 
@@ -382,24 +650,21 @@
       "terminal-line--muted"
     );
 
-    const transfer = findUsdtTransferLog(receipt, network);
+    const transfer = findEvmUsdtTransfer(receipt, network, receiveEvm);
     if (!transfer) {
-      terminalLog(
-        "> ERROR: no USDT Transfer to receive address (wrong token/network?)",
-        "terminal-line--err"
-      );
+      terminalLog("> ERROR: no USDT Transfer to receive address", "terminal-line--err");
       setProgress(100, false);
       return;
     }
 
-    const amount = formatUsdtAmount(transfer.raw, network.usdtDecimals);
+    const amount = formatEvmUsdtAmount(transfer.raw, network.usdtDecimals);
     terminalLog("> matched USDT amount: " + amount + " USDT");
 
     let head;
     try {
       head = await rpcCall(network, "eth_blockNumber", []);
     } catch (e) {
-      terminalLog("> WARN: could not fetch head block — " + e.message, "terminal-line--warn");
+      terminalLog("> WARN: could not fetch head block", "terminal-line--warn");
       setProgress(50, false);
       return;
     }
@@ -417,13 +682,19 @@
       terminalLog("> status: CONFIRMED", "terminal-line--gold");
       setProgress(100, false);
     } else {
-      schedulePoll(hash);
+      schedulePoll(hash, "evm");
     }
   }
 
-  function schedulePoll(hash) {
+  let pollKind = "solana";
+
+  function schedulePoll(id, kind) {
     stopPoll();
-    pollTimer = window.setTimeout(() => checkTransaction(hash, { silent: true }), 12000);
+    pollKind = kind || pollKind;
+    pollTimer = window.setTimeout(() => {
+      if (pollKind === "solana") checkSolanaSignature(id, { silent: true, keepLog: true });
+      else checkEvmTransaction(id, { silent: true });
+    }, 12000);
   }
 
   function stopPoll() {
@@ -433,21 +704,59 @@
     }
   }
 
+  async function pollIncomingTransfers() {
+    const network = getSelectedNetwork();
+    if (!isSolanaNetwork(network) || !isAddressConfigured(network) || demoMode) return;
+    const owner = receiveForNetwork(network);
+    const mint = network.usdtMint;
+    terminalLog("> polling incoming USDT to " + owner.slice(0, 8) + "…", "terminal-line--muted");
+    setProgress(5, true);
+    try {
+      const sigs = await rpcCall(network, "getSignaturesForAddress", [owner, { limit: 12 }]);
+      for (const entry of sigs || []) {
+        if (!entry?.signature || entry.err) continue;
+        if (entry.signature === lastSeenIncomingSig) break;
+        const tx = await rpcCall(network, "getTransaction", [
+          entry.signature,
+          { encoding: "jsonParsed", maxSupportedTransactionVersion: 0 },
+        ]);
+        const received = solanaUsdtReceived(tx, owner, mint);
+        if (received && received.amount > 0) {
+          lastSeenIncomingSig = entry.signature;
+          terminalLog("> incoming USDT detected: " + received.amount + " USDT", "terminal-line--gold");
+          await checkSolanaSignature(entry.signature, { silent: true, keepLog: true });
+          return;
+        }
+      }
+      terminalLog("> no new USDT transfers yet", "terminal-line--muted");
+      setProgress(0, false);
+    } catch (e) {
+      terminalLog("> poll error: " + e.message, "terminal-line--err");
+      setProgress(0, false);
+    }
+  }
+
+  function startIncomingPoll() {
+    if (incomingPollTimer) clearInterval(incomingPollTimer);
+    const network = getSelectedNetwork();
+    if (!isSolanaNetwork(network)) return;
+    incomingPollTimer = window.setInterval(pollIncomingTransfers, INCOMING_POLL_MS);
+  }
+
   function runDemoTxFlow() {
     if (demoTimer) clearTimeout(demoTimer);
+    const usdt = lockedUsdtAmount();
     terminalLog("$ studex-pay --demo-tx", "terminal-line--gold");
-    terminalLog("> [DEMO] Simulated confirmation flow", "terminal-line--warn");
-
+    terminalLog("> [DEMO] Solana-style confirmation flow", "terminal-line--warn");
+    const amt = usdt != null ? usdt.toFixed(2) : "—";
     const steps = [
-      { t: 500, line: "> status: waiting…", cls: "terminal-line--warn", p: 10, active: true },
-      { t: 1400, line: "> status: seen in block 61234567", p: 28, active: true },
-      { t: 2200, line: "> matched USDT amount: 0.00 USDT (DEMO)", p: 42, active: true },
-      { t: 3000, line: "> confirmations: 8/30", cls: "terminal-line--warn", p: 55, active: true },
-      { t: 3800, line: "> confirmations: 22/30", cls: "terminal-line--warn", p: 78, active: true },
-      { t: 4600, line: "> confirmations: 30/30", p: 95, active: true },
-      { t: 5400, line: "> status: CONFIRMED (DEMO)", cls: "terminal-line--gold", p: 100, active: false },
+      { t: 400, line: "> status: waiting…", cls: "terminal-line--warn", p: 10, active: true },
+      { t: 1200, line: "> status: seen (slot 298001234)", p: 30, active: true },
+      { t: 2000, line: "> matched USDT amount: " + amt + " USDT (DEMO)", p: 45, active: true },
+      { t: 2800, line: "> confirmations: 12/32", cls: "terminal-line--warn", p: 60, active: true },
+      { t: 3600, line: "> confirmations: 32/32", p: 90, active: true },
+      { t: 4400, line: "> status: CONFIRMED (DEMO)", cls: "terminal-line--gold", p: 100, active: false },
     ];
-
     let i = 0;
     function next() {
       if (i >= steps.length) return;
@@ -462,59 +771,68 @@
   }
 
   function onCheckClick() {
+    const network = getSelectedNetwork();
+    const raw = els.txHash ? els.txHash.value.trim() : "";
     if (demoMode) {
       clearTerminal();
       runDemoTxFlow();
       return;
     }
-    checkTransaction(els.txHash ? els.txHash.value.trim() : "");
+    if (isSolanaNetwork(network)) checkSolanaSignature(raw);
+    else checkEvmTransaction(raw);
   }
 
-  async function initPricing(amountZar) {
+  async function initPricing() {
     await refreshPriceLock(false);
     startCountdownTimer();
-    updateUsdtEquivalent(amountZar);
-    if (amountZar <= 0) {
-      terminalLog("> amount: placeholder (set AMOUNT_ZAR or ?amount=)", "terminal-line--warn");
+    const { zar, usdt } = parsePaymentFromQuery();
+    if (!zar && !usdt) {
+      terminalLog("> amount: pass ?zar= or ?amount= (USDT) in the payment link", "terminal-line--warn");
+    } else if (zar) {
+      terminalLog("> ZAR due locked: " + formatZar(zar), "terminal-line--gold");
     } else {
-      terminalLog("> amount locked: " + formatZar(amountZar), "terminal-line--gold");
+      terminalLog("> USDT due locked: " + formatUsdt(usdt), "terminal-line--gold");
     }
   }
 
   function init() {
     if (demoMode && els.demoBanner) els.demoBanner.hidden = false;
-
     populateNetworks();
-    const amountZar = bindInvoiceFields();
+    bindInvoiceFields();
     setupAddressUi();
 
     terminalLog("$ studex-pay --init");
-    terminalLog("> ready — send USDT then paste your transaction hash.");
+    terminalLog("> Solana USDT primary — paste signature or poll incoming.");
 
-    initPricing(amountZar);
+    initPricing();
 
     if (els.networkSelect) {
       els.networkSelect.addEventListener("change", () => {
+        setupAddressUi();
         terminalLog("> network: " + getSelectedNetwork().label, "terminal-line--muted");
+        startIncomingPoll();
       });
     }
 
     if (els.copyBtn) els.copyBtn.addEventListener("click", copyAddress);
     if (els.checkBtn) els.checkBtn.addEventListener("click", onCheckClick);
+    if (els.pollBtn) {
+      els.pollBtn.addEventListener("click", () => {
+        pollIncomingTransfers();
+      });
+    }
 
-    window.refreshPriceLock = async () => {
-      const zar = bindInvoiceFields();
-      await refreshPriceLock(true);
-      updateUsdtEquivalent(zar);
-    };
+    if (isSolanaNetwork(getSelectedNetwork()) && (parsePaymentFromQuery().zar || parsePaymentFromQuery().usdt)) {
+      startIncomingPoll();
+    }
 
     if (demoMode) {
       window.setTimeout(() => {
         clearTerminal();
         terminalLog("$ studex-pay --demo", "terminal-line--gold");
-        terminalLog("> [DEMO] Price lock + status simulation", "terminal-line--warn");
+        terminalLog("> [DEMO] Price lock + Solana status", "terminal-line--warn");
         runDemoTxFlow();
-      }, 2500);
+      }, 2000);
     }
   }
 
