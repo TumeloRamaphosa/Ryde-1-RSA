@@ -35,8 +35,9 @@ Example (local):
 
 ## Logo and styles
 
-- Styles: `../pay/styles.css` and `../pay/vendor/fonts/fonts.css`
-- Logo: `../pay/assets/logo.png` (add the image on the server; git may only ship a placeholder)
+- Fonts: `../pay/vendor/fonts/fonts.css` (Montserrat body; weight 600 for display headings)
+- Logo: `assets/studex-logo.png` (committed in this folder)
+- Page styles: `welcome.css` (premium dark theme; no dependency on `pay/styles.css`)
 
 ## Chat and OpenClaw (do not enable blindly)
 
