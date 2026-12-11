@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Studex client intake — continuous journey for partnership, payment, and services." />
+    <title>StudEx — Client intake</title>
+    <link rel="stylesheet" href="../pay/vendor/fonts/fonts.css" />
+    <link rel="stylesheet" href="intake.css" />
+  </head>
+  <body>
+    <canvas id="starfield" aria-hidden="true"></canvas>
+    <div class="scroll-progress" aria-hidden="true" role="presentation">
+      <div id="scroll-progress-fill" class="scroll-progress__fill"></div>
+    </div>
+
+    <div class="page page--intake">
+      <header class="brand-block">
+        <div class="logo-wrap">
+          <img class="hero-logo" src="assets/studex-logo.png" alt="StudEx Global Markets" width="220" height="147" />
+        </div>
+        <p class="brand-name">StudEx Global Markets</p>
+        <p class="brand-tagline">Client intake</p>
+        <p id="intake-greeting" class="display-headline">Hello, Guest</p>
+      </header>
+
+      <section id="section-global-markets" class="journey-section slide-card" aria-labelledby="s1h" data-narrate-order="1">
+        <p class="kicker">Global Markets</p>
+        <h2 id="s1h" class="slide-card__title">Your <span class="text-accent">trade floor</span></h2>
+        <p class="lead-copy">
+          Studex Global Markets is a permanent virtual trade floor for international business. The platform combines a
+          shared trade floor for discovery, each member&rsquo;s private AI workspace, and eight Studex Super Agents that
+          run continuously for strategy, intelligence, outreach, and deal support. It launched at SA-Russia Trade Week,
+          9&ndash;11 June 2026, in Johannesburg.
+        </p>
+        <div class="layer-cards">
+          <article class="layer-card">
+            <h3 class="layer-card__title">1 · Shared trade floor</h3>
+            <p>Company directory, matchmaking, and shared market intelligence across the network.</p>
+          </article>
+          <article class="layer-card">
+            <h3 class="layer-card__title">2 · Private AI workspace</h3>
+            <p>Each member company&rsquo;s own isolated agent workspace for confidential work.</p>
+          </article>
+          <article class="layer-card">
+            <h3 class="layer-card__title">3 · Eight Super Agents</h3>
+            <p>
+              Specialist agents for strategy, market intelligence, outreach, content, partnerships, deal structuring,
+              analytics, and market navigation&mdash;learning the member&rsquo;s business over time.
+            </p>
+          </article>
+        </div>
+        <p class="lead-copy">
+          <a href="https://globalmarkets.pplx.app/blog.html" rel="noopener noreferrer">Read more on Global Markets</a>
+        </p>
+        <div id="track-record-video" class="track-record-video" hidden>
+          <h3 class="track-record-video__title">Track record: Unlocking Blockchain Africa (2018)</h3>
+          <div class="embed-video">
+            <iframe
+              id="track-record-video-iframe"
+              loading="lazy"
+              title="Unlocking Blockchain Africa — Post Event Highlights"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowfullscreen
+              referrerpolicy="strict-origin-when-cross-origin"
+            ></iframe>
+          </div>
+          <p class="track-record-video__caption lead-copy">
+            Highlights from the inaugural Unlocking Blockchain Africa conference at the Sandton Convention Centre,
+            Johannesburg (2018), founded by Tumelo Ramaphosa with StudEx as a sponsor.
+          </p>
+        </div>
+        <div class="uba-deck-stats" aria-labelledby="uba-deck-stats-h">
+          <h4 id="uba-deck-stats-h" class="uba-deck-stats__title">Conference facts</h4>
+          <ul class="uba-deck-stats__list">
+            <li>
+              <strong>Series 1:</strong> 25 August 2018, Sandton Convention Centre, Johannesburg.
+              <strong>Series 2:</strong> 7–8 December 2018, Cape Town and Johannesburg, together with Blockchain World
+              Summit.
+            </li>
+            <li>
+              32+ visionary speakers, 56 international sponsors, 137 local sponsors, 24+ workshops, 950+ event
+              participants.
+            </li>
+            <li>
+              Previous speakers include Charles Hoskinson (first CEO, Ethereum), Ran Neu-Ner (founder, OnChain Capital),
+              Kwame Rugunda (chairman, Blockchain Association Uganda) and Tumelo Ramaphosa (CEO &amp; founder, StudEx).
+            </li>
+            <li><strong>Media and PR:</strong> Forbes, CNBC Africa, SABC News, The Citizen.</li>
+            <li>
+              <strong>Agenda topics:</strong> Bitcoin and blockchain intro, crypto use cases and onboarding, Africa&rsquo;s
+              4th industrial revolution, impact investing (ESG), government and private sector in crypto, AI, blockchain
+              and the Internet of Things.
+            </li>
+          </ul>
+        </div>
+        <blockquote class="founder-quote">
+          &ldquo;Studex is celebrating a decade of registration and over 14 years of AI development.&rdquo;
+          <cite>Tumelo Ramaphosa</cite>
+        </blockquote>
+      </section>
+
+      <section id="section-client-journey" class="journey-section slide-card" aria-labelledby="journey-h" data-narrate-order="2">
+        <p class="kicker">Your itinerary</p>
+        <h2 id="journey-h" class="slide-card__title">Client <span class="text-accent">journey</span></h2>
+        <ol class="visit-timeline">
+          <li class="visit-timeline__item">
+            <h3 class="visit-timeline__title">Yesterday: arrival and setup</h3>
+            <p class="visit-timeline__meta"><span id="journey-hotel-label">Stay</span>: <span id="journey-hotel">Your hotel</span></p>
+            <p id="journey-day1" class="visit-timeline__body">Details shared by your host</p>
+          </li>
+          <li class="visit-timeline__item">
+            <h3 class="visit-timeline__title">Today: activities</h3>
+            <p id="journey-day2" class="visit-timeline__body">Details shared by your host</p>
+          </li>
+          <li class="visit-timeline__item">
+            <h3 class="visit-timeline__title">Next days: stay and rides</h3>
+            <p class="visit-timeline__meta"><span id="journey-until-label">Through</span>: <span id="journey-until">Details shared by your host</span></p>
+            <p id="journey-day3" class="visit-timeline__body">Details shared by your host</p>
+          </li>
+          <li class="visit-timeline__item">
+            <h3 class="visit-timeline__title">Settlement: payment</h3>
+            <p class="visit-timeline__body">Settlement is in the payment section below when your host enables it. No bank details on this page.</p>
+          </li>
+        </ol>
+        <article class="driver-card" aria-labelledby="driver-heading">
+          <h3 id="driver-heading" class="driver-card__title">Johannesburg / Sandton</h3>
+          <p id="journey-jhb-dates" class="visit-timeline__meta" hidden></p>
+          <p id="journey-driver" class="driver-card__name">Your driver: <span id="journey-driver-name">Your driver</span></p>
+          <p class="driver-card__note">
+            Chauffeur day access: $500 per day, includes 4 trips a day (reduced from 5–6).
+            <span id="journey-airport-note" hidden>
+              Departure-day airport transfer on <span id="journey-departure-label">departure</span> is listed in the ride
+              package.</span
+            >
+          </p>
+        </article>
+        <article id="journey-cape-town" class="driver-card driver-card--cape" hidden aria-labelledby="cape-heading">
+          <h3 id="cape-heading" class="driver-card__title">Cape Town leg</h3>
+          <p class="visit-timeline__meta">
+            <span>Stay</span>: <span id="journey-ct-hotel">Your host will confirm your stay</span>
+          </p>
+          <p id="journey-ct-dates" class="visit-timeline__body" hidden></p>
+          <p class="visit-timeline__meta"><span>Days</span>: <span id="journey-ct-days">0</span></p>
+          <p class="driver-card__note">
+            Chauffeur day access: $500 per day, includes 4 trips a day (reduced from 5–6).
+          </p>
+        </article>
+      </section>
+
+      <section id="section-studbot" class="journey-section slide-card" aria-labelledby="s2h" data-narrate-order="3">
+        <p class="kicker">StudBot</p>
+        <h2 id="s2h" class="slide-card__title">About <span class="text-accent">StudBot</span></h2>
+        <p class="lead-copy">
+          StudBot is Studex&rsquo;s business agent: a persistent business memory plus an agent OS with approvals. Your team
+          keeps control while agents handle repeatable work.
+        </p>
+        <ul class="feature-list">
+          <li><strong>Pilot</strong> — try a focused workflow with Studex support</li>
+          <li><strong>Integration</strong> — connect your tools to Studex agents</li>
+          <li><strong>Revenue share</strong> — commercial terms to be agreed with your host</li>
+        </ul>
+      </section>
+
+      <section id="section-talk-studbot" class="journey-section slide-card" aria-labelledby="s3h" data-narrate-order="4">
+        <h2 id="s3h" class="sr-only">Talk to StudBot</h2>
+        <div id="studbot-inline-root"></div>
+      </section>
+
+      <section id="section-payment" class="journey-section slide-card" aria-labelledby="s4h" data-narrate-order="5" data-fab-from="true">
+        <p class="kicker">Payment</p>
+        <h2 id="s4h" class="slide-card__title">Payment</h2>
+        <p id="pay-host-msg" class="pay-host-msg">Payment details will be shared by your Studex host.</p>
+        <div id="pay-panel" class="pay-panel" hidden>
+          <div id="demo-banner" class="pay-warning" role="status" hidden>
+            <strong>DEMO</strong> — simulated confirmation (<code>?demo=1</code>).
+          </div>
+          <dl class="pay-meta">
+            <dt>Invoice date</dt>
+            <dd id="pay-inv-date">—</dd>
+            <dt>Service</dt>
+            <dd id="pay-inv-svc">—</dd>
+          </dl>
+          <p class="pay-amount">
+            <span id="amount-zar">—</span>
+            <span id="amount-usdt" class="pay-meta">—</span>
+          </p>
+          <p id="price-line" class="pay-meta">SOL/ZAR: loading…</p>
+          <p id="countdown-line" class="pay-meta">Rate lock: <span id="countdown-value">15:00</span></p>
+          <label class="pay-test-toggle">
+            <input type="checkbox" id="pay-test-toggle" />
+            $1 test payment (separate QR &amp; reference)
+          </label>
+          <div id="qr-wrap"><canvas id="qr-canvas" role="img" aria-label="Solana Pay QR"></canvas></div>
+          <div id="qr-wrap-test" class="qr-wrap-test" hidden>
+            <p class="pay-meta">Test payment — ~$1 SOL</p>
+            <canvas id="qr-canvas-test" role="img" aria-label="Test Solana Pay QR"></canvas>
+          </div>
+          <p class="pay-meta" id="pay-reference-line">Payment reference generates when the panel loads.</p>
+          <div id="pay-chain-tracker" class="pay-chain-tracker" aria-live="polite">
+            <div class="pay-chain-steps">
+              <span class="pay-chain-step is-active" data-stage="waiting">Waiting</span>
+              <span class="pay-chain-step" data-stage="seen">Seen</span>
+              <span class="pay-chain-step" data-stage="confirmed">Confirmed</span>
+              <span class="pay-chain-step" data-stage="finalized">Finalized</span>
+            </div>
+          </div>
+          <p id="pay-tracker-status" class="pay-tracker-status"></p>
+          <p id="pay-tracker-amount" class="pay-tracker-amount"></p>
+          <p id="pay-tracker-sig" class="pay-meta"></p>
+          <a id="pay-tracker-explorer" class="pay-tracker-explorer" href="#" target="_blank" rel="noopener noreferrer" hidden>View on Solana Explorer</a>
+          <div id="pay-receipt-test" class="pay-receipt" hidden>
+            <article id="receipt-content-test" class="receipt-card"></article>
+            <div class="receipt-actions">
+              <button type="button" id="receipt-download-test" class="btn btn--ghost">Download receipt</button>
+              <button type="button" id="receipt-copy-test" class="btn btn--ghost">Copy details</button>
+            </div>
+          </div>
+          <p class="pay-warning"><strong>Solana only.</strong> Send native SOL on Solana mainnet. Wrong network or token can mean lost funds.</p>
+          <p class="pay-warning">We never ask for your recovery phrase or private key.</p>
+          <div class="address-row">
+            <code id="receive-address"></code>
+            <button type="button" id="copy-address" class="btn btn--ghost">Copy address</button>
+          </div>
+          <select id="network-select" class="sr-only" aria-hidden="true"><option value="solana">Solana</option></select>
+          <div class="pay-progress-wrap"><div id="pay-progress-bar"></div></div>
+          <div id="terminal" class="pay-terminal" aria-live="polite"></div>
+          <div class="tx-row">
+            <label id="tx-hash-label" for="tx-hash">Transaction signature</label>
+            <input id="tx-hash" type="text" autocomplete="off" placeholder="base58 signature…" />
+            <div>
+              <button type="button" id="check-tx" class="btn btn--primary">Verify</button>
+              <button type="button" id="poll-incoming" class="btn btn--ghost">Poll incoming</button>
+            </div>
+          </div>
+          <ul id="pay-note-list" class="feature-list"></ul>
+          <div id="config-banner" class="pay-warning" hidden></div>
+        </div>
+      </section>
+
+      <section
+        id="section-after-payment"
+        class="journey-section slide-card is-locked"
+        aria-labelledby="s5h"
+        data-narrate-order="6"
+      >
+        <p id="after-payment-lock-msg" class="step-lock-msg">Complete payment verification to unlock.</p>
+        <p class="kicker">Confirmed</p>
+        <h2 id="s5h" class="slide-card__title">After <span class="text-accent">payment</span></h2>
+        <p id="lunch-text" class="lead-copy">Your host will confirm your next engagement.</p>
+        <p class="lead-copy">Studex supplies the coffee and meat.</p>
+        <div id="pay-receipt" class="pay-receipt" hidden>
+          <article id="receipt-content" class="receipt-card"></article>
+          <div class="receipt-actions">
+            <button type="button" id="receipt-download" class="btn btn--primary">Download receipt</button>
+            <button type="button" id="receipt-copy" class="btn btn--ghost">Copy details</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="section-weekend" class="journey-section slide-card" aria-labelledby="s6h" data-narrate-order="7">
+        <p class="kicker">Weekend</p>
+        <h2 id="s6h" class="slide-card__title">Ride <span class="text-accent">package</span></h2>
+        <p class="lead-copy">
+          Totals use <code>jhb_days</code> and optional <code>jhb_dates</code> for Sandton, <code>ct_days</code> /
+          <code>ct_dates</code> for Cape Town, and <code>airport=1</code> for a <strong>$500</strong> departure transfer
+          labelled from <code>until</code> (without <code>jhb_days</code>, the day counter below applies). Chauffeur rate:
+          <strong>$500 per day</strong>, <strong>4 trips a day</strong> (reduced from 5–6). VIP checkout:
+          <strong>$500</strong> with <strong>20% off → $400</strong>. Optional second car: <strong>$100/day</strong>.
+          Chauffeur: <strong>George</strong>. Restaurants and destinations are covered within the package.
+        </p>
+        <div class="pkg-controls">
+          <label>Days <input id="pkg-days" type="number" min="1" max="14" value="3" /></label>
+          <label><span>VIP checkout</span> <input id="pkg-vip-checkout" type="checkbox" /></label>
+          <label><span>Second car</span> <input id="pkg-second-car" type="checkbox" /></label>
+        </div>
+        <div id="pkg-live-summary" class="pkg-summary"></div>
+        <div class="membership-lockin" aria-labelledby="membership-lockin-h">
+          <h3 id="membership-lockin-h" class="membership-lockin__title">Membership lock-in</h3>
+          <p class="membership-lockin__copy">Commit today and your membership rates are locked at today&rsquo;s price.</p>
+          <p id="lock-disc-line" class="membership-lockin__offer" hidden></p>
+        </div>
+
+        <div class="restaurant-tabs" role="tablist">
+          <button type="button" class="tab-btn is-active" data-tab="tang">Tang</button>
+          <button type="button" class="tab-btn" data-tab="blockman">Blockman</button>
+        </div>
+        <div id="tab-tang" class="tab-panel" role="tabpanel">
+          <p class="lead-copy">Tang — premium dining slot. Your host confirms venue details.</p>
+          <div class="booking-form">
+            <input name="datetime" type="datetime-local" aria-label="Tang date and time" />
+            <select name="party" aria-label="Party size">
+              <option value="2">2 guests</option>
+              <option value="4">4 guests</option>
+              <option value="6">6 guests</option>
+              <option value="8">8+ guests</option>
+            </select>
+            <button type="button" class="btn btn--primary" data-add-booking="Tang">Add to my invoice</button>
+          </div>
+        </div>
+        <div id="tab-blockman" class="tab-panel" role="tabpanel" hidden>
+          <p class="lead-copy">Blockman — chef-led experience. Your host confirms venue details.</p>
+          <div class="booking-form">
+            <input name="datetime" type="datetime-local" aria-label="Blockman date and time" />
+            <select name="party" aria-label="Party size">
+              <option value="2">2 guests</option>
+              <option value="4">4 guests</option>
+              <option value="6">6 guests</option>
+              <option value="8">8+ guests</option>
+            </select>
+            <button type="button" class="btn btn--primary" data-add-booking="Blockman">Add to my invoice</button>
+          </div>
+        </div>
+
+        <div class="invoice-summary" aria-labelledby="inv-h">
+          <h3 id="inv-h">Invoice summary</h3>
+          <div id="invoice-lines"></div>
+          <p id="invoice-total" class="invoice-total"></p>
+          <p id="invoice-zar" class="pay-meta"></p>
+          <p class="booking-note">Booking request: your host confirms. Nothing is sent from this page.</p>
+          <button type="button" id="copy-summary" class="btn btn--primary">Copy summary</button>
+        </div>
+      </section>
+
+      <section id="section-startmech" class="journey-section slide-card" aria-labelledby="s7h" data-narrate-order="8">
+        <p class="kicker">StartMech</p>
+        <h2 id="s7h" class="slide-card__title">Join the <span class="text-accent">ecosystem</span></h2>
+        <p id="startmech-lead-copy" class="lead-copy">
+          StartMech is where your company profile lives inside Studex so agents and approved partners can work with your
+          business context safely. Add your details below when you are ready — this preview does not send data anywhere.
+        </p>
+        <p id="startmech-preview-note" class="preview-note">Preview: details are not sent yet.</p>
+
+        <form id="startmech-form" class="startmech-form" novalidate>
+          <label class="form-field">
+            <span>Company name</span>
+            <input type="text" name="company" required autocomplete="organization" maxlength="120" />
+          </label>
+          <label class="form-field">
+            <span>Registration number or ID</span>
+            <input type="text" name="registration" required autocomplete="off" maxlength="64" />
+          </label>
+          <label class="form-field">
+            <span>Sector</span>
+            <select name="sector" id="startmech-sector" required>
+              <option value="">Select sector</option>
+              <option value="manufacturing">Manufacturing</option>
+              <option value="agriculture">Agriculture</option>
+              <option value="technology">Technology</option>
+              <option value="services">Services</option>
+              <option value="trade">Trade</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+          <label class="form-field" id="sector-other-wrap" hidden>
+            <span>Other sector</span>
+            <input type="text" name="sector_other" maxlength="80" autocomplete="off" />
+          </label>
+          <label class="form-field">
+            <span>What your company offers</span>
+            <textarea name="offers" rows="4" required maxlength="500"></textarea>
+          </label>
+          <button type="submit" class="btn btn--primary">Confirm and join StartMech</button>
+        </form>
+
+        <div id="startmech-success" class="startmech-success" hidden role="status">
+          <p class="startmech-success__title">Onboarded into the StartMech ecosystem</p>
+          <p class="lead-copy">Your Studex host will follow up when live onboarding is enabled.</p>
+        </div>
+      </section>
+
+      <section id="section-ecosystem" class="journey-section slide-card" aria-labelledby="s8h" data-narrate-order="9">
+        <p class="kicker">Ecosystem</p>
+        <h2 id="s8h" class="slide-card__title">Partner <span class="text-accent">showcase</span></h2>
+        <p class="lead-copy">
+          A preview wall for established companies in the Global Markets network. Names and marks appear here after
+          clearance only.
+        </p>
+        <div id="partner-wall" class="partner-wall" aria-label="Partner showcase placeholders"></div>
+        <p class="ecosystem-closing">
+          Studex Global Markets connects you into this network of established companies across Africa, Europe, Asia and the
+          US.
+        </p>
+      </section>
+
+      <footer class="page-footer">Static page — no cookies, no tracking. Client details via your private link only.</footer>
+    </div>
+
+    <button type="button" id="studbot-fab" class="studbot-fab" hidden>Talk to StudBot</button>
+    <div id="studbot-drawer" class="studbot-drawer" hidden role="dialog" aria-labelledby="studbot-drawer-title">
+      <div class="studbot-drawer__head">
+        <h2 id="studbot-drawer-title" class="studbot-drawer__title">StudBot guide</h2>
+        <button type="button" id="studbot-drawer-close" class="studbot-drawer__close" aria-label="Close">&times;</button>
+      </div>
+      <div id="studbot-drawer-root"></div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="payment-config.js"></script>
+    <script src="../pay/vendor/qrcode.js"></script>
+    <script src="solana-base58.js"></script>
+    <script src="studbot-guide.js"></script>
+    <script src="payment.js"></script>
+    <script src="payment-tracker.js"></script>
+    <script src="flow.js"></script>
+    <script src="../welcome/stars.js"></script>
+  </body>
+</html>

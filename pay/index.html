@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="StudEx payment request — pay in USDT on Polygon or Ethereum." />
+    <title>StudEx — Payment request</title>
+    <link rel="stylesheet" href="vendor/fonts/fonts.css" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a class="site-header__brand" href="#" onclick="return false" aria-label="StudEx home">
+          <img
+            class="site-header__logo"
+            src="assets/logo.png"
+            alt=""
+            width="140"
+            height="40"
+            onerror="this.classList.add('is-hidden');this.nextElementSibling.classList.remove('is-hidden');"
+          />
+          <span class="site-header__logo-fallback is-hidden" aria-hidden="true">STUDEX</span>
+        </a>
+        <div class="site-header__meta">
+          <h1 class="site-header__title">Payment request</h1>
+          <p class="site-header__ref">
+            <span class="label">Reference</span>
+            <span id="header-reference">REF-PLACEHOLDER</span>
+          </p>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div id="config-banner" class="banner banner--alert" role="alert">
+        <strong>Address not configured.</strong> Set <code>RECEIVE_ADDRESS</code> in
+        <code>pay/config.js</code> before going live. QR and copy stay disabled until then.
+      </div>
+
+      <div id="demo-banner" class="banner banner--demo" role="status" hidden>
+        <strong>DEMO mode</strong> — simulated status and pricing (<code>?demo=1</code>). Not a real
+        payment.
+      </div>
+
+      <section class="card invoice-card" aria-labelledby="invoice-heading">
+        <h2 id="invoice-heading" class="sr-only">Invoice details</h2>
+        <div class="invoice-grid">
+          <div class="invoice-col invoice-col--details">
+            <dl class="amount-block">
+              <dt>Amount due</dt>
+              <dd>
+                <span id="amount-zar" class="amount-zar">R 0.00</span>
+                <span id="amount-usdt" class="amount-usdt">≈ 0.00 USDT</span>
+              </dd>
+            </dl>
+            <dl class="meta-dl">
+              <dt>Reference</dt>
+              <dd id="detail-reference">REF-PLACEHOLDER</dd>
+              <dt>Network</dt>
+              <dd>
+                <select id="network-select" name="network" aria-label="Payment network"></select>
+              </dd>
+            </dl>
+            <div class="pay-note" aria-labelledby="notice-heading">
+              <h3 id="notice-heading">Pay in USDT</h3>
+              <ul>
+                <li>
+                  Send <strong>USDT</strong> on <strong>Polygon</strong> (recommended, lower fees) or
+                  <strong>Ethereum</strong> as fallback.
+                </li>
+                <li>
+                  Only USDT on those networks. Wrong network or token can mean
+                  <strong>lost funds</strong>.
+                </li>
+                <li>StudEx will <strong>never</strong> ask for your recovery phrase or private key.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="invoice-col invoice-col--pay">
+            <h3 class="col-heading">Send to this address</h3>
+            <div id="qr-wrap" class="qr-wrap is-disabled" aria-live="polite">
+              <canvas id="qr-canvas" role="img" aria-label="QR code for receive address"></canvas>
+            </div>
+            <div class="address-row">
+              <address id="receive-address" aria-label="USDT receive address"
+                >0xYOUR_METAMASK_ADDRESS_HERE</address
+              >
+              <button type="button" id="copy-address" class="btn btn--outline">
+                Copy
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="verify-heading">
+        <h2 id="verify-heading">Verify payment</h2>
+        <p class="hint">
+          One address cannot identify who paid. After sending, paste your <strong>transaction hash</strong>.
+        </p>
+        <div class="field">
+          <label for="tx-hash">Transaction hash</label>
+          <input
+            id="tx-hash"
+            name="tx-hash"
+            type="text"
+            inputmode="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="0x..."
+          />
+        </div>
+        <p class="actions">
+          <button type="button" class="btn btn--primary" id="check-tx">Check transaction</button>
+        </p>
+      </section>
+
+      <section class="card terminal-card" aria-labelledby="terminal-heading">
+        <div class="terminal-card__head">
+          <h2 id="terminal-heading">Status terminal</h2>
+          <p id="countdown-line" class="countdown" aria-live="polite">
+            Price lock: <span id="countdown-value">--:--</span>
+          </p>
+        </div>
+        <div
+          id="terminal"
+          class="terminal"
+          role="log"
+          aria-live="polite"
+          aria-relevant="additions"
+        >
+          <span class="terminal-cursor" aria-hidden="true"></span>
+        </div>
+        <div class="progress" aria-hidden="true">
+          <div id="progress-bar" class="progress-bar"></div>
+        </div>
+        <p id="price-line" class="terminal-footer-line">USDT/ZAR: loading…</p>
+      </section>
+
+      <footer>
+        No cookies, no tracking. Transaction hash stays in your browser (POPIA-friendly).
+      </footer>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="vendor/qrcode.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
