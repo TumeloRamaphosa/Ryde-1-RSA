@@ -91,7 +91,7 @@
     if (!messagesEl.dataset.ready) {
       messagesEl.dataset.ready = "1";
       if (!chatActive) {
-        appendMessage("Chat opens soon — our team will be in touch.", "bot");
+        appendMessage("Chat opens soon. Our team will be in touch.", "bot");
       } else {
         appendMessage("Hello. Ask a question and we will reply here.", "bot");
       }
@@ -151,7 +151,7 @@
           ? data.reply
           : data && typeof data.message === "string"
             ? data.message
-            : "Thanks — we received your message.";
+            : "Thanks. We received your message.";
       appendMessage(reply, "bot");
     } catch {
       appendMessage("We could not send that right now. Please try again shortly.", "system");

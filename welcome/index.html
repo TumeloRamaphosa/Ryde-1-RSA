@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="StudEx client welcome — your VIP arrival and meet-and-greet project with our team."
+      content="StudEx client welcome. Your VIP arrival and meet-and-greet project with our team."
     />
-    <title>StudEx — Welcome</title>
+    <title>StudEx, Welcome</title>
     <link rel="stylesheet" href="../pay/vendor/fonts/fonts.css" />
     <link rel="stylesheet" href="../pay/styles.css" />
     <link rel="stylesheet" href="welcome.css" />
@@ -43,7 +43,7 @@
         <p class="hero__lead">
           We are glad to be working with
           <span id="hero-business" class="hero__business">your business</span>
-          on a warmer, smoother VIP arrival experience — from first booking to meet-and-greet on the ground.
+          on a warmer, smoother VIP arrival experience, from first booking to meet-and-greet on the ground.
         </p>
       </section>
 
@@ -52,8 +52,8 @@
         <p class="lead-copy">
           Together we are shaping a client-facing flow for VIP arrival assistance and meet-and-greet
           services: simple intake, clear confirmations, and room for an agent concierge when you are
-          ready. This page keeps you in the loop while we align on details — nothing here is a promise
-          of live production until we agree and configure it together.
+          ready. This page keeps you in the loop while we align on details. We&rsquo;ll confirm each
+          step with you before anything goes live.
         </p>
       </section>
 
@@ -78,7 +78,7 @@
           <li class="step">
             <span class="step__num">04</span>
             <h3 class="step__title">Go live</h3>
-            <p>Launch when you are comfortable — with monitoring and a clear support path.</p>
+            <p>Launch when you are comfortable, with monitoring and a clear support path.</p>
           </li>
         </ol>
       </section>
@@ -87,15 +87,15 @@
         <h2 id="next-heading">Next steps</h2>
         <ul class="next-list">
           <li>Review this overview and note any must-haves for arrivals, meet-and-greet, and guest comms.</li>
-          <li>Use the chat below when it is open — or watch for a direct note from the StudEx team.</li>
-          <li>When your payment link is ready, it will appear in the section below (configured separately).</li>
+          <li>Use the chat below when it is open, or watch for a direct note from the StudEx team.</li>
+          <li>Your payment details will be shared with you directly.</li>
         </ul>
       </section>
 
       <p class="contact-line">
         Questions?
         <button type="button" class="linkish" id="open-chat">Open chat</button>
-        — we are here to keep things moving.
+        We are here to keep things moving.
       </p>
 
       <section class="card" id="payment-section" aria-labelledby="pay-heading" hidden>
@@ -160,9 +160,24 @@
       (function () {
         const cfg = typeof WELCOME_CONFIG !== "undefined" ? WELCOME_CONFIG : {};
 
+        const PLACEHOLDER_NAMES = new Set([
+          "guest",
+          "example",
+          "test",
+          "client",
+          "placeholder",
+          "user",
+          "name",
+        ]);
+
         function sanitizeText(value) {
           if (value == null) return "";
           return String(value).replace(/[\0-\x08\x0B\x0C\x0E-\x1F]/g, "").trim().slice(0, 120);
+        }
+
+        function isDisplayName(value) {
+          if (!value) return false;
+          return !PLACEHOLDER_NAMES.has(value.toLowerCase());
         }
 
         function param(name) {
@@ -187,7 +202,7 @@
         const headerWith = document.getElementById("header-with-label");
 
         if (greetingEl) {
-          greetingEl.textContent = name ? "Welcome, " + name : "Welcome";
+          greetingEl.textContent = isDisplayName(name) ? "Welcome, " + name : "Welcome";
         }
         if (businessEl) {
           businessEl.textContent = biz || "your business";
