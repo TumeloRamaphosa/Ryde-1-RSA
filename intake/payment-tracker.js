@@ -5,6 +5,11 @@
   "use strict";
 
   const PAY_CONFIG_LOCAL = typeof PAY_CONFIG !== "undefined" ? PAY_CONFIG : {};
+
+  function payAsset() {
+    return String(PAY_CONFIG_LOCAL.PAY_ASSET || "SOL").toUpperCase() === "USDT" ? "USDT" : "SOL";
+  }
+
   const TRACK_MS = 5000;
   const STAGES = ["waiting", "seen", "confirmed", "finalized"];
   const params = new URLSearchParams(window.location.search);
@@ -51,12 +56,14 @@
     }
   }
 
-  function expectedUsdtAmount() {
-    if (testMode) return 1;
-    if (window.IntakePayment?.lockedUsdtAmount) {
-      const a = window.IntakePayment.lockedUsdtAmount();
-      if (a != null && a > 0) return a;
+  function expectedPaymentAmount() {
+    if (testMode) {
+      const t = window.IntakePayment?.getTestPaymentAmount?.();
+      if (t != null && t > 0) return t;
+      return payAsset() === "USDT" ? 1 : null;
     }
+    const a = window.IntakePayment?.lockedPaymentAmount?.();
+    if (a != null && a > 0) return a;
     return null;
   }
 
@@ -105,18 +112,24 @@
     if (ui.status && detail) ui.status.textContent = detail;
   }
 
+  function formatAmt(n) {
+    const asset = payAsset();
+    if (asset === "SOL") return n.toFixed(4) + " SOL";
+    return n.toFixed(2) + " USDT";
+  }
+
   function setAmountState(kind, received, expected) {
     if (!ui.amountState) return;
     if (kind === "ok") {
-      ui.amountState.textContent = "Amount received: " + received.toFixed(6) + " USDT (matches)";
+      ui.amountState.textContent = "Amount received: " + formatAmt(received) + " (matches)";
       ui.amountState.className = "pay-tracker-amount pay-tracker-amount--ok";
     } else if (kind === "under") {
       ui.amountState.textContent =
-        "Underpaid: received " + received.toFixed(6) + " USDT, expected " + expected.toFixed(6) + " USDT";
+        "Underpaid: received " + formatAmt(received) + ", expected " + formatAmt(expected);
       ui.amountState.className = "pay-tracker-amount pay-tracker-amount--warn";
     } else if (kind === "over") {
       ui.amountState.textContent =
-        "Overpaid: received " + received.toFixed(6) + " USDT, expected " + expected.toFixed(6) + " USDT";
+        "Overpaid: received " + formatAmt(received) + ", expected " + formatAmt(expected);
       ui.amountState.className = "pay-tracker-amount pay-tracker-amount--warn";
     } else {
       ui.amountState.textContent = "";
@@ -131,7 +144,7 @@
   function buildUri(amount, reference) {
     const addr = receiveAddress();
     const q = new URLSearchParams();
-    q.set("spl-token", mint());
+    if (payAsset() === "USDT") q.set("spl-token", mint());
     if (amount != null && amount > 0) q.set("amount", String(amount));
     if (reference) q.set("reference", reference);
     return "solana:" + addr + "?" + q.toString();
@@ -160,7 +173,8 @@
   }
 
   function refreshQrs() {
-    const fullAmt = window.IntakePayment?.lockedUsdtAmount?.() ?? null;
+    const fullAmt = window.IntakePayment?.lockedPaymentAmount?.() ?? null;
+    const testAmt = window.IntakePayment?.getTestPaymentAmount?.() ?? null;
     const rateOk = window.IntakePayment?.isRateValid?.() === true;
     const mainCanvas = document.getElementById("qr-canvas");
     const mainWrap = document.getElementById("qr-wrap");
@@ -169,7 +183,9 @@
       renderQr(mainCanvas, buildUri(fullAmt, fullReference));
     }
     if (mainWrap) mainWrap.hidden = !showMain;
-    renderQr(ui.qrTestCanvas, buildUri(1, testReference));
+    if (testAmt != null && testAmt > 0) {
+      renderQr(ui.qrTestCanvas, buildUri(testAmt, testReference));
+    }
     if (ui.qrTestWrap) ui.qrTestWrap.hidden = !testMode;
     activeReference = getActiveReference();
     if (ui.referenceLine) {
@@ -213,6 +229,22 @@
     return null;
   }
 
+  function solanaNativeReceived(tx, walletPubkey) {
+    if (!tx?.meta?.preBalances || !tx?.transaction?.message) return null;
+    const msg = tx.transaction.message;
+    const keys = (msg.accountKeys || []).map((k) =>
+      typeof k === "string" ? k : k.pubkey?.toString?.() || k.pubkey || ""
+    );
+    const idx = keys.indexOf(walletPubkey);
+    if (idx < 0) return null;
+    const pre = tx.meta.preBalances[idx];
+    const post = tx.meta.postBalances[idx];
+    if (pre == null || post == null) return null;
+    const lamports = post - pre;
+    if (lamports <= 0) return null;
+    return lamports / 1e9;
+  }
+
   function solanaUsdtReceived(tx, owner, mintStr) {
     if (!tx?.meta) return null;
     const pre = new Map();
@@ -242,7 +274,8 @@
 
   function compareAmount(received, expected) {
     if (expected == null || expected <= 0) return "ok";
-    const eps = 0.000001;
+    const eps =
+      payAsset() === "SOL" ? Math.max(0.0001, expected * 0.002) : Math.max(0.000001, expected * 1e-6);
     if (received + eps < expected) return "under";
     if (received > expected + eps) return "over";
     return "ok";
@@ -261,23 +294,32 @@
     const wrap = data.isTest ? ui.receiptTestWrap : ui.receiptWrap;
     const card = data.isTest ? ui.receiptTestCard : ui.receiptCard;
     if (!card || !wrap) return;
-    const rate = window.IntakePayment?.getLockedZarPerUsd?.() || 0;
+    const asset = data.asset || payAsset();
+    const rate = window.IntakePayment?.getLockedZarRate?.() || 0;
     const zar =
       rate > 0
-        ? (data.usdt * rate).toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+        ? (data.amount * rate).toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
         : "—";
+    const rateLabel = asset === "SOL" ? "SOL/ZAR (locked)" : "ZAR rate (locked)";
+    const amtStr = asset === "SOL" ? data.amount.toFixed(4) + " SOL" : data.amount.toFixed(2) + " USDT";
     const testBanner = data.isTest
-      ? '<p class="receipt-test-banner">TEST — 1 USDT</p>'
+      ? '<p class="receipt-test-banner">TEST — ~$1 ' + asset + "</p>"
       : "";
     card.innerHTML =
       testBanner +
       '<header class="receipt-header"><img src="assets/studex-logo.png" alt="" class="receipt-logo" width="120" /><p class="receipt-brand">Studex Global Markets</p><p class="receipt-title">Payment receipt</p></header>' +
       "<dl class=\"receipt-dl\"><dt>Confirmed (SAST)</dt><dd>" +
       data.sast +
-      "</dd><dt>Amount (USDT)</dt><dd>" +
-      data.usdt.toFixed(6) +
-      " USDT</dd><dt>ZAR (locked rate)</dt><dd>R " +
+      "</dd><dt>Amount (" +
+      asset +
+      ")</dt><dd>" +
+      amtStr +
+      "</dd><dt>ZAR equivalent</dt><dd>R " +
       zar +
+      "</dd><dt>" +
+      rateLabel +
+      "</dt><dd>R " +
+      (rate > 0 ? rate.toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—") +
       "</dd><dt>Transaction</dt><dd><a href=\"" +
       explorerTxUrl(data.signature) +
       "\" rel=\"noopener noreferrer\">" +
@@ -300,13 +342,14 @@
 
   function onChainConfirmed(payload) {
     showSigLink(payload.signature);
-    const cmp = compareAmount(payload.usdt, payload.expected);
-    setAmountState(cmp, payload.usdt, payload.expected);
+    const cmp = compareAmount(payload.amount, payload.expected);
+    setAmountState(cmp, payload.amount, payload.expected);
     setStage(payload.commitment === "finalized" ? "finalized" : "confirmed", "Payment confirmed on-chain.");
 
     const receipt = {
       isTest: payload.isTest,
-      usdt: payload.usdt,
+      amount: payload.amount,
+      asset: payload.asset || payAsset(),
       signature: payload.signature,
       receive: receiveAddress(),
       reference: payload.reference,
@@ -340,8 +383,13 @@
     ]);
     if (!tx) return null;
     const owner = receiveAddress();
-    const received = solanaUsdtReceived(tx, owner, mint());
-    if (!received) return null;
+    let received = null;
+    if (payAsset() === "USDT") {
+      received = solanaUsdtReceived(tx, owner, mint());
+    } else {
+      received = solanaNativeReceived(tx, owner);
+    }
+    if (received == null || received <= 0) return null;
     if (requireRefInTx && ref && !txReferencesMatch(tx, ref)) return null;
 
     const statuses = await rpc("getSignatureStatuses", [[sig], { searchTransactionHistory: true }]);
@@ -359,13 +407,22 @@
     }
     if (!blockTime) blockTime = Math.floor(Date.now() / 1000);
 
-    return { signature: sig, usdt: received, expected, reference: ref, commitment, blockTime, isTest };
+    return {
+      signature: sig,
+      amount: received,
+      asset: payAsset(),
+      expected,
+      reference: ref,
+      commitment,
+      blockTime,
+      isTest,
+    };
   }
 
   async function pollOnce() {
     if (mockRpc) return;
     const ref = activeReference;
-    const expected = expectedUsdtAmount();
+    const expected = expectedPaymentAmount();
     const isTest = testMode;
 
     const sigs = (await rpc("getSignaturesForAddress", [ref, { limit: 8 }])) || [];
@@ -373,7 +430,7 @@
     async function handleResult(result) {
       if (!result) return false;
       showSigLink(result.signature);
-      setAmountState(compareAmount(result.usdt, expected), result.usdt, expected);
+      setAmountState(compareAmount(result.amount, expected), result.amount, expected);
       if (result.commitment === "seen") {
         setStage("seen", "Transaction seen (processed).");
         return false;
@@ -399,9 +456,21 @@
       }
     }
 
-    if (usdtAta()) {
+    if (payAsset() === "USDT" && usdtAta()) {
       const ataSigs = (await rpc("getSignaturesForAddress", [usdtAta(), { limit: 12 }])) || [];
       for (const entry of ataSigs) {
+        if (!entry?.signature || entry.err) continue;
+        if (await handleResult(await analyzeSignature(entry.signature, expected, ref, isTest, false))) {
+          stopPolling();
+          return;
+        }
+      }
+    }
+
+    if (payAsset() === "SOL") {
+      const walletSigs =
+        (await rpc("getSignaturesForAddress", [receiveAddress(), { limit: 12 }])) || [];
+      for (const entry of walletSigs) {
         if (!entry?.signature || entry.err) continue;
         if (await handleResult(await analyzeSignature(entry.signature, expected, ref, isTest, false))) {
           stopPolling();
@@ -433,7 +502,7 @@
   }
 
   function runMockFlow() {
-    const expected = expectedUsdtAmount() || 1;
+    const expected = expectedPaymentAmount() || (payAsset() === "USDT" ? 1 : 0.005);
     const isTest = testMode;
     const fakeSig = "5MockRpcReceiptOnlyDoNotBroadcast1234567890abcdefMOCKsig";
     const ref = activeReference;
@@ -456,7 +525,8 @@
         if (s.done) {
           onChainConfirmed({
             signature: fakeSig,
-            usdt: isTest ? 1 : expected,
+            amount: isTest ? expected : expected,
+            asset: payAsset(),
             expected,
             reference: ref,
             commitment: "confirmed",
@@ -470,13 +540,15 @@
 
   function copyReceiptText() {
     if (!sessionReceipt) return;
-    const rate = window.IntakePayment?.getLockedZarPerUsd?.() || 0;
-    const zar = rate > 0 ? (sessionReceipt.usdt * rate).toFixed(2) : "—";
+    const asset = sessionReceipt.asset || payAsset();
+    const rate = window.IntakePayment?.getLockedZarRate?.() || 0;
+    const zar = rate > 0 ? (sessionReceipt.amount * rate).toFixed(2) : "—";
     const lines = [
-      sessionReceipt.isTest ? "TEST — 1 USDT" : "Studex Global Markets — Payment receipt",
+      sessionReceipt.isTest ? "TEST — ~$1 " + asset : "Studex Global Markets — Payment receipt",
       "Confirmed (SAST): " + sessionReceipt.sast,
-      "USDT: " + sessionReceipt.usdt.toFixed(6),
-      "ZAR (locked): R " + zar,
+      asset + ": " + (asset === "SOL" ? sessionReceipt.amount.toFixed(4) : sessionReceipt.amount.toFixed(2)),
+      "ZAR equivalent: R " + zar,
+      "Rate (ZAR per " + asset + "): R " + (rate > 0 ? rate.toFixed(2) : "—"),
       "Signature: " + sessionReceipt.signature,
       "Receive: " + sessionReceipt.receive,
       "Reference: " + sessionReceipt.reference,

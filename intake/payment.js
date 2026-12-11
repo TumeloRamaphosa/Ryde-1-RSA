@@ -2,6 +2,10 @@
   "use strict";
 
   const config = typeof PAY_CONFIG !== "undefined" ? PAY_CONFIG : {};
+
+  function payAsset() {
+    return String(config.PAY_ASSET || "SOL").toUpperCase() === "USDT" ? "USDT" : "SOL";
+  }
   const SOL_PLACEHOLDER = "YOUR_SOLANA_ADDRESS_HERE";
   const EVM_PLACEHOLDER = "0xYOUR_METAMASK_ADDRESS_HERE";
   const LOCK_MS = (config.priceLockMinutes || 15) * 60 * 1000;
@@ -43,12 +47,16 @@
   let countdownTimer = null;
   let incomingPollTimer = null;
   let lockedZarPerUsd = null;
+  let lockedZarPerSol = null;
+  let lockedSolUsd = null;
   let lockExpiresAt = 0;
   let priceRefreshInFlight = false;
   let rateValid = false;
   let rateSourceLabel = "";
-  const RATE_MIN_ZAR_PER_USDT = 10;
-  const RATE_MAX_ZAR_PER_USDT = 30;
+  const RATE_MIN_ZAR_PER_USDT = config.zarPerUsdtMin ?? 10;
+  const RATE_MAX_ZAR_PER_USDT = config.zarPerUsdtMax ?? 30;
+  const RATE_MIN_ZAR_PER_SOL = config.zarPerSolMin ?? 500;
+  const RATE_MAX_ZAR_PER_SOL = config.zarPerSolMax ?? 20000;
   let lastSeenIncomingSig = null;
   let paymentConfirmed = false;
 
@@ -125,6 +133,7 @@
   }
 
   function lockedUsdtAmount() {
+    if (payAsset() !== "USDT") return null;
     const { zar, usdt } = parsePaymentFromQuery();
     if (usdt != null && usdt > 0) return roundUsdt(usdt);
     if (zar != null && zar > 0 && rateValid && lockedZarPerUsd && lockedZarPerUsd > 0) {
@@ -133,13 +142,46 @@
     return null;
   }
 
+  function lockedSolAmount() {
+    if (payAsset() !== "SOL") return null;
+    const { zar, usdt: solFromAmount } = parsePaymentFromQuery();
+    if (solFromAmount != null && solFromAmount > 0) return roundSol(solFromAmount);
+    if (zar != null && zar > 0 && rateValid && lockedZarPerSol && lockedZarPerSol > 0) {
+      return roundSol(zar / lockedZarPerSol);
+    }
+    return null;
+  }
+
+  function lockedPaymentAmount() {
+    return payAsset() === "USDT" ? lockedUsdtAmount() : lockedSolAmount();
+  }
+
+  function getTestPaymentAmount() {
+    if (payAsset() === "USDT") return 1;
+    if (lockedSolUsd && lockedSolUsd > 0) return roundSol(1 / lockedSolUsd);
+    return null;
+  }
+
   function roundUsdt(n) {
     if (n == null || Number.isNaN(n)) return null;
     return Math.round(n * 100) / 100;
   }
 
+  function roundSol(n) {
+    if (n == null || Number.isNaN(n)) return null;
+    return Math.round(n * 10000) / 10000;
+  }
+
   function zarPerUsdtInBounds(rate) {
     return typeof rate === "number" && rate >= RATE_MIN_ZAR_PER_USDT && rate <= RATE_MAX_ZAR_PER_USDT;
+  }
+
+  function zarPerSolInBounds(rate) {
+    return typeof rate === "number" && rate >= RATE_MIN_ZAR_PER_SOL && rate <= RATE_MAX_ZAR_PER_SOL;
+  }
+
+  function lockedZarRate() {
+    return payAsset() === "USDT" ? lockedZarPerUsd : lockedZarPerSol;
   }
 
   function formatZar(value) {
@@ -163,18 +205,35 @@
     );
   }
 
+  function formatSol(value) {
+    const n = roundSol(value);
+    if (n == null) return "— SOL";
+    return (
+      n.toLocaleString("en-ZA", {
+        minimumFractionDigits: 4,
+        maximumFractionDigits: 4,
+      }) + " SOL"
+    );
+  }
+
+  function formatCryptoAmount(value) {
+    return payAsset() === "USDT" ? formatUsdt(value) : formatSol(value);
+  }
+
   function setRateUnavailableUi() {
     rateValid = false;
     lockedZarPerUsd = null;
+    lockedZarPerSol = null;
+    lockedSolUsd = null;
     rateSourceLabel = "";
     if (els.priceLine) els.priceLine.textContent = "Live rate unavailable, please refresh";
     if (els.qrWrap) els.qrWrap.hidden = true;
     if (els.amountUsdt) {
-      const { zar, usdt } = parsePaymentFromQuery();
-      if (usdt != null && usdt > 0) {
-        els.amountUsdt.textContent = formatUsdt(usdt) + " (locked)";
+      const { zar, usdt: amt } = parsePaymentFromQuery();
+      if (amt != null && amt > 0) {
+        els.amountUsdt.textContent = formatCryptoAmount(amt) + " (locked)";
       } else if (zar != null && zar > 0) {
-        els.amountUsdt.textContent = "≈ — USDT (live rate unavailable)";
+        els.amountUsdt.textContent = "≈ — " + payAsset() + " (live rate unavailable)";
       }
     }
     if (window.PaymentTracker?.refreshQrs) window.PaymentTracker.refreshQrs();
@@ -195,16 +254,17 @@
   }
 
   function refreshAmountDisplay(zar, usdt) {
+    const rate = lockedZarRate();
     if (!zar && !usdt) {
       if (els.amountZar) els.amountZar.textContent = "—";
       if (els.amountUsdt) els.amountUsdt.textContent = "Add ?zar= or ?amount= to the link";
       return;
     }
     if (usdt != null && usdt > 0) {
-      if (els.amountUsdt) els.amountUsdt.textContent = formatUsdt(usdt) + " (locked)";
+      if (els.amountUsdt) els.amountUsdt.textContent = formatCryptoAmount(usdt) + " (locked)";
       if (els.amountZar) {
-        if (lockedZarPerUsd && lockedZarPerUsd > 0) {
-          els.amountZar.textContent = formatZar(usdt * lockedZarPerUsd);
+        if (rate && rate > 0) {
+          els.amountZar.textContent = formatZar(usdt * rate);
         } else {
           els.amountZar.textContent = "—";
         }
@@ -214,12 +274,12 @@
     if (zar != null && zar > 0) {
       if (els.amountZar) els.amountZar.textContent = formatZar(zar);
       if (els.amountUsdt) {
-        if (rateValid && lockedZarPerUsd && lockedZarPerUsd > 0) {
-          els.amountUsdt.textContent = "≈ " + formatUsdt(zar / lockedZarPerUsd) + " (locked)";
+        if (rateValid && rate && rate > 0) {
+          els.amountUsdt.textContent = "≈ " + formatCryptoAmount(zar / rate) + " (locked)";
         } else if (!rateValid && !demoMode) {
-          els.amountUsdt.textContent = "≈ — USDT (live rate unavailable)";
+          els.amountUsdt.textContent = "≈ — " + payAsset() + " (live rate unavailable)";
         } else {
-          els.amountUsdt.textContent = "≈ — USDT (awaiting rate)";
+          els.amountUsdt.textContent = "≈ — " + payAsset() + " (awaiting rate)";
         }
       }
     }
@@ -266,11 +326,18 @@
   function updatePayNote(network) {
     if (!els.payNoteList) return;
     if (isSolanaNetwork(network)) {
-      els.payNoteList.innerHTML =
-        "<li>Send <strong>SPL USDT</strong> on <strong>Solana</strong> (recommended).</li>" +
-        "<li>Scan the Solana Pay QR or paste your <strong>transaction signature</strong> after sending.</li>" +
-        "<li>Wrong network or token can mean <strong>lost funds</strong>.</li>" +
-        "<li>StudEx will <strong>never</strong> ask for your recovery phrase or private key.</li>";
+      if (payAsset() === "SOL") {
+        els.payNoteList.innerHTML =
+          "<li>Send <strong>native SOL</strong> on <strong>Solana mainnet</strong>.</li>" +
+          "<li>Scan the Solana Pay QR or paste your <strong>transaction signature</strong> after sending.</li>" +
+          "<li>StudEx will <strong>never</strong> ask for your recovery phrase or private key.</li>";
+      } else {
+        els.payNoteList.innerHTML =
+          "<li>Send <strong>SPL USDT</strong> on <strong>Solana</strong>.</li>" +
+          "<li>Scan the Solana Pay QR or paste your <strong>transaction signature</strong> after sending.</li>" +
+          "<li>Wrong network or token can mean <strong>lost funds</strong>.</li>" +
+          "<li>StudEx will <strong>never</strong> ask for your recovery phrase or private key.</li>";
+      }
     } else {
       els.payNoteList.innerHTML =
         "<li>Send <strong>USDT</strong> on this EVM network (secondary).</li>" +
@@ -279,14 +346,13 @@
     }
   }
 
-  function buildSolanaPayUri(network, addr, usdtAmount) {
+  function buildSolanaPayUri(network, addr, cryptoAmount) {
     if (window.PaymentTracker?.buildUri) {
-      return window.PaymentTracker.buildUri(usdtAmount, window.PaymentTracker.getActiveReference());
+      return window.PaymentTracker.buildUri(cryptoAmount, window.PaymentTracker.getActiveReference());
     }
-    const mint = network.usdtMint;
     const q = new URLSearchParams();
-    q.set("spl-token", mint);
-    if (usdtAmount != null && usdtAmount > 0) q.set("amount", String(usdtAmount));
+    if (payAsset() === "USDT") q.set("spl-token", network.usdtMint);
+    if (cryptoAmount != null && cryptoAmount > 0) q.set("amount", String(cryptoAmount));
     return "solana:" + addr + "?" + q.toString();
   }
 
@@ -342,8 +408,27 @@
     }
   }
 
+  async function fetchCoingeckoSolZarUsd() {
+    const url =
+      config.solZarPriceApiUrl ||
+      "https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=zar,usd";
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      const zar = data?.solana?.zar;
+      const usd = data?.solana?.usd;
+      return {
+        zar: typeof zar === "number" ? zar : null,
+        usd: typeof usd === "number" ? usd : null,
+      };
+    } catch {
+      return { zar: null, usd: null };
+    }
+  }
+
   async function fetchZarPerUsdt() {
-    if (demoMode) return { rate: 17.45, source: "DEMO" };
+    if (demoMode) return { rate: 17.45, usd: 1, source: "DEMO" };
     let rate = await fetchCoingeckoTetherZar();
     let source = "CoinGecko";
     if (!zarPerUsdtInBounds(rate)) {
@@ -351,36 +436,85 @@
       source = "open.er-api.com";
     }
     if (!zarPerUsdtInBounds(rate)) return null;
-    return { rate, source };
+    return { rate, usd: 1, source };
+  }
+
+  async function fetchZarPerSol() {
+    if (demoMode) return { rate: 3500, usd: 200, source: "DEMO" };
+    const cg = await fetchCoingeckoSolZarUsd();
+    let rate = cg.zar;
+    let usd = cg.usd;
+    let source = "CoinGecko";
+    if (!zarPerSolInBounds(rate)) {
+      if (!usd || usd <= 0) {
+        const solo = await fetchCoingeckoSolZarUsd();
+        usd = solo.usd;
+      }
+      const zarPerUsd = await fetchErApiUsdZar();
+      if (usd && zarPerUsd) rate = usd * zarPerUsd;
+      source = "CoinGecko+open.er-api.com";
+    }
+    if (!zarPerSolInBounds(rate)) return null;
+    if (!usd || usd <= 0) {
+      const solo = await fetchCoingeckoSolZarUsd();
+      usd = solo.usd;
+    }
+    return { rate, usd, source };
   }
 
   async function refreshPriceLock(expired) {
     if (priceRefreshInFlight) return;
     priceRefreshInFlight = true;
+    const asset = payAsset();
     if (expired) {
-      terminalLog("> price lock expired — fetching USD/ZAR…", "terminal-line--gold");
+      terminalLog(
+        "> price lock expired — fetching " + (asset === "SOL" ? "SOL/ZAR" : "USD/ZAR") + "…",
+        "terminal-line--gold"
+      );
     }
     try {
-      const fetched = await fetchZarPerUsdt();
+      const fetched = asset === "SOL" ? await fetchZarPerSol() : await fetchZarPerUsdt();
       if (!fetched) {
         setRateUnavailableUi();
-        terminalLog("> WARN: USD/ZAR rate unavailable or out of bounds", "terminal-line--err");
+        terminalLog("> WARN: live rate unavailable or out of bounds", "terminal-line--err");
         return;
       }
-      const zarPerUsdt = fetched.rate;
       rateValid = true;
-      lockedZarPerUsd = zarPerUsdt;
       rateSourceLabel = fetched.source;
       lockExpiresAt = Date.now() + LOCK_MS;
       const suffix = demoMode ? " (DEMO)" : "";
-      if (els.priceLine) {
-        els.priceLine.textContent =
-          "USD/ZAR: R " +
-          zarPerUsdt.toFixed(2) +
-          suffix +
-          " · USDT≈USD · locked " +
-          (config.priceLockMinutes || 15) +
-          " min";
+      if (asset === "SOL") {
+        lockedZarPerSol = fetched.rate;
+        lockedSolUsd = fetched.usd || null;
+        lockedZarPerUsd = null;
+        if (els.priceLine) {
+          els.priceLine.textContent =
+            "SOL/ZAR: R " +
+            fetched.rate.toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
+            suffix +
+            " · locked " +
+            (config.priceLockMinutes || 15) +
+            " min";
+        }
+        if (expired) {
+          terminalLog("> new lock @ R " + fetched.rate.toFixed(2) + " per SOL", "terminal-line--gold");
+        }
+      } else {
+        lockedZarPerUsd = fetched.rate;
+        lockedZarPerSol = null;
+        lockedSolUsd = null;
+        if (els.priceLine) {
+          els.priceLine.textContent =
+            "USD/ZAR: R " +
+            fetched.rate.toFixed(2) +
+            suffix +
+            " · locked " +
+            (config.priceLockMinutes || 15) +
+            " min";
+        }
+        if (expired) {
+          terminalLog("> new lock @ R " + fetched.rate.toFixed(2) + " per USDT", "terminal-line--gold");
+        }
       }
       if (els.qrWrap && isAddressConfigured(getSelectedNetwork())) {
         els.qrWrap.hidden = false;
@@ -388,9 +522,6 @@
       bindInvoiceFields();
       setupAddressUi();
       if (window.PaymentTracker?.refreshQrs) window.PaymentTracker.refreshQrs();
-      if (expired) {
-        terminalLog("> new lock @ R " + zarPerUsdt.toFixed(2) + " per USDT", "terminal-line--gold");
-      }
     } finally {
       priceRefreshInFlight = false;
     }
@@ -456,9 +587,9 @@
     if (configured && els.qrWrap && window.PaymentTracker?.refreshQrs) {
       window.PaymentTracker.refreshQrs();
     } else if (configured && els.qrWrap && rateValid) {
-      const usdt = lockedUsdtAmount();
-      if (usdt != null && usdt > 0) {
-        renderQr(buildSolanaPayUri(network, addr, usdt));
+      const amt = lockedPaymentAmount();
+      if (amt != null && amt > 0) {
+        renderQr(buildSolanaPayUri(network, addr, amt));
         els.qrWrap.hidden = false;
       } else {
         els.qrWrap.hidden = true;
@@ -537,6 +668,22 @@
     const frac = bn % div;
     const fracStr = frac.toString().padStart(decimals, "0").replace(/0+$/, "");
     return fracStr ? whole.toString() + "." + fracStr : whole.toString();
+  }
+
+  function solanaNativeSolReceived(tx, walletPubkey) {
+    if (!tx?.meta?.preBalances || !tx?.transaction?.message) return null;
+    const msg = tx.transaction.message;
+    const keys = (msg.accountKeys || []).map((k) =>
+      typeof k === "string" ? k : k.pubkey?.toString?.() || k.pubkey || ""
+    );
+    const idx = keys.indexOf(walletPubkey);
+    if (idx < 0) return null;
+    const pre = tx.meta.preBalances[idx];
+    const post = tx.meta.postBalances[idx];
+    if (pre == null || post == null) return null;
+    const lamports = post - pre;
+    if (lamports <= 0) return null;
+    return lamports / 1e9;
   }
 
   function solanaUsdtReceived(tx, owner, mint) {
@@ -622,17 +769,31 @@
       terminalLog("> WARN: could not load tx — " + e.message, "terminal-line--warn");
     }
 
-    const received = tx ? solanaUsdtReceived(tx, owner, mint) : null;
-    if (!received) {
+    let receivedSol = null;
+    let receivedUsdt = null;
+    if (tx) {
+      if (payAsset() === "SOL") {
+        receivedSol = solanaNativeSolReceived(tx, owner);
+      } else {
+        receivedUsdt = solanaUsdtReceived(tx, owner, mint);
+      }
+    }
+    if (!receivedSol && !receivedUsdt) {
       terminalLog(
-        "> ERROR: no SPL USDT credit to receive address (wrong token/network?)",
+        payAsset() === "SOL"
+          ? "> ERROR: no native SOL credit to receive wallet (wrong network or token?)"
+          : "> ERROR: no USDT credit to receive address (wrong token/network?)",
         "terminal-line--err"
       );
       setProgress(100, false);
       return;
     }
 
-    terminalLog("> matched USDT amount: " + received.amount + " USDT");
+  if (receivedSol != null) {
+      terminalLog("> matched SOL amount: " + receivedSol.toFixed(4) + " SOL");
+    } else {
+      terminalLog("> matched amount: " + receivedUsdt.amount + " USDT");
+    }
 
     const conf = st.confirmations ?? 0;
     const status = st.confirmationStatus;
@@ -774,7 +935,10 @@
     if (!isSolanaNetwork(network) || !isAddressConfigured(network) || demoMode) return;
     const owner = receiveForNetwork(network);
     const mint = network.usdtMint;
-    terminalLog("> polling incoming USDT to " + owner.slice(0, 8) + "…", "terminal-line--muted");
+    terminalLog(
+      "> polling incoming " + payAsset() + " to " + owner.slice(0, 8) + "…",
+      "terminal-line--muted"
+    );
     setProgress(5, true);
     try {
       const sigs = await rpcCall(network, "getSignaturesForAddress", [owner, { limit: 12 }]);
@@ -785,15 +949,25 @@
           entry.signature,
           { encoding: "jsonParsed", maxSupportedTransactionVersion: 0 },
         ]);
-        const received = solanaUsdtReceived(tx, owner, mint);
-        if (received && received.amount > 0) {
+        const got =
+          payAsset() === "SOL"
+            ? solanaNativeSolReceived(tx, owner)
+            : solanaUsdtReceived(tx, owner, mint);
+        const amt = payAsset() === "SOL" ? got : got?.amount;
+        if (amt != null && amt > 0) {
           lastSeenIncomingSig = entry.signature;
-          terminalLog("> incoming USDT detected: " + received.amount + " USDT", "terminal-line--gold");
+          terminalLog(
+            "> incoming " +
+              payAsset() +
+              " detected: " +
+              (payAsset() === "SOL" ? amt.toFixed(4) + " SOL" : amt + " USDT"),
+            "terminal-line--gold"
+          );
           await checkSolanaSignature(entry.signature, { silent: true, keepLog: true });
           return;
         }
       }
-      terminalLog("> no new USDT transfers yet", "terminal-line--muted");
+      terminalLog("> no new " + payAsset() + " transfers yet", "terminal-line--muted");
       setProgress(0, false);
     } catch (e) {
       terminalLog("> poll error: " + e.message, "terminal-line--err");
@@ -810,14 +984,19 @@
 
   function runDemoTxFlow() {
     if (demoTimer) clearTimeout(demoTimer);
-    const usdt = lockedUsdtAmount();
+    const locked = lockedPaymentAmount();
     terminalLog("$ studex-pay --demo-tx", "terminal-line--gold");
     terminalLog("> [DEMO] Solana-style confirmation flow", "terminal-line--warn");
-    const amt = usdt != null ? usdt.toFixed(2) : "—";
+    const amt = locked != null ? formatCryptoAmount(locked) : "—";
     const steps = [
       { t: 400, line: "> status: waiting…", cls: "terminal-line--warn", p: 10, active: true },
       { t: 1200, line: "> status: seen (slot 298001234)", p: 30, active: true },
-      { t: 2000, line: "> matched USDT amount: " + amt + " USDT (DEMO)", p: 45, active: true },
+      {
+        t: 2000,
+        line: "> matched " + payAsset() + " amount: " + amt + " (DEMO)",
+        p: 45,
+        active: true,
+      },
       { t: 2800, line: "> confirmations: 12/32", cls: "terminal-line--warn", p: 60, active: true },
       { t: 3600, line: "> confirmations: 32/32", p: 90, active: true },
       { t: 4400, line: "> status: CONFIRMED (DEMO)", cls: "terminal-line--gold", p: 100, active: false },
@@ -855,11 +1034,11 @@
     startCountdownTimer();
     const { zar, usdt } = parsePaymentFromQuery();
     if (!zar && !usdt) {
-      terminalLog("> amount: pass ?zar= or ?amount= (USDT) in the payment link", "terminal-line--warn");
+      terminalLog("> amount: pass ?zar= or ?amount= in the payment link", "terminal-line--warn");
     } else if (zar) {
       terminalLog("> ZAR due locked: " + formatZar(zar), "terminal-line--gold");
     } else {
-      terminalLog("> USDT due locked: " + formatUsdt(usdt), "terminal-line--gold");
+      terminalLog("> " + payAsset() + " due locked: " + formatCryptoAmount(usdt), "terminal-line--gold");
     }
   }
 
@@ -870,7 +1049,11 @@
     setupAddressUi();
 
     terminalLog("$ studex-pay --init");
-    terminalLog("> Solana USDT primary — paste signature or poll incoming.");
+    terminalLog(
+      "> Solana " +
+        payAsset() +
+        " primary — paste signature or poll incoming."
+    );
 
     initPricing();
 
@@ -905,7 +1088,11 @@
   }
 
   window.IntakePayment = {
+    getPayAsset: () => payAsset(),
     getLockedZarPerUsd: () => lockedZarPerUsd,
+    getLockedZarPerSol: () => lockedZarPerSol,
+    getLockedZarRate: () => lockedZarRate(),
+    getTestPaymentAmount: () => getTestPaymentAmount(),
     isRateValid: () => rateValid,
     isConfirmed: () =>
       paymentConfirmed ||
@@ -917,6 +1104,8 @@
         }
       })(),
     lockedUsdtAmount,
+    lockedSolAmount,
+    lockedPaymentAmount,
     formatZar,
     refreshQr: () => setupAddressUi(),
   };

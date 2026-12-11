@@ -23,10 +23,17 @@
     return cfg.SHOW_PAYMENT === true || param("preview") === "1" || param("demo") === "1";
   }
 
+  function payAssetLabel() {
+    const p = typeof PAY_CONFIG !== "undefined" ? PAY_CONFIG : {};
+    return String(p.PAY_ASSET || "SOL").toUpperCase() === "USDT" ? "USDT" : "native SOL";
+  }
+
   function sectionNarration() {
     const name = guestName();
     const payLine = showPaymentUi()
-      ? "When payment is enabled on your link, send Solana USDT only using the QR code. We never ask for your recovery phrase."
+      ? "When payment is enabled on your link, send " +
+        payAssetLabel() +
+        " on Solana mainnet using the QR code. We never ask for your recovery phrase."
       : "Payment details are shared by your Studex host when your invoice is ready.";
     return {
       "section-global-markets":
@@ -61,7 +68,7 @@
     "How do we partner?":
       "Typical paths are a pilot project, integrating your systems with Studex tooling, or a revenue-share arrangement. Commercial terms are to be agreed with your Studex host.",
     "How does payment work?":
-      "When enabled, payment is Solana USDT only — SPL token on Solana mainnet. Scan the Solana Pay QR or send to the shown address. We verify on-chain via public RPC. Studex will never ask for your wallet recovery phrase or private key.",
+      "When enabled, payment is native SOL on Solana mainnet — not a bank transfer and not other networks. Scan the Solana Pay QR or send to the shown wallet. We verify native SOL on-chain via public RPC. Studex will never ask for your wallet recovery phrase or private key.",
     "What's in the weekend package?":
       "Johannesburg and Sandton chauffeur day access at five hundred US dollars per day, four trips a day reduced from five to six, plus a five hundred dollar departure-day airport transfer on top, plus Cape Town days at the same rate when your link includes them. VIP checkout at four hundred US dollars after discount, optional second car at one hundred US dollars per day. Membership lock-in text sits under the totals; an optional lock-in discount percentage appears only when your host adds it to the link. Restaurants and destinations within the package are covered; George is your chauffeur.",
     "Who is my chauffeur?":

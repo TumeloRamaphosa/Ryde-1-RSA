@@ -1,18 +1,29 @@
 /**
- * Solana USDT payment — public configuration only.
+ * Solana payment — public configuration only.
  * NEVER put recovery phrases or private keys in this repository.
  */
 /* eslint-disable no-unused-vars */
 
 const PAY_CONFIG = {
+  /** @type {'SOL'|'USDT'} */
+  PAY_ASSET: "SOL",
+
   RECEIVE_ADDRESS_SOLANA: "EfKSsNsqrVXCEgi2pkmvPpTgp3cWppCr7ManyVBzMe5Z",
-  /** Associated token account for SPL USDT at the receive wallet (public derivation). */
+  /** SPL USDT ATA (USDT path only). */
   USDT_RECEIVER_ATA: "G7pPMFFGkep95aVq84sRKsq3S8nxWEK6cxLNW2Ba6XVf",
 
   priceLockMinutes: 15,
+
+  solZarPriceApiUrl:
+    "https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=zar,usd",
   usdZarPriceApiUrl:
     "https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=zar",
   usdZarFallbackApiUrl: "https://open.er-api.com/v6/latest/USD",
+
+  zarPerSolMin: 500,
+  zarPerSolMax: 20000,
+  zarPerUsdtMin: 10,
+  zarPerUsdtMax: 30,
 
   primaryNetwork: "solana",
   showEvmNetworks: false,
