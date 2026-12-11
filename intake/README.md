@@ -26,7 +26,7 @@ Single continuous-scroll client journey. **No backend**, no cookies, no analytic
 
 ## Journey sections
 
-Global Markets → StudBot → Talk to StudBot → Payment → After payment → Weekend package → StartMech (preview form, not sent) → Ecosystem partner wall (placeholder tiles from `PARTNERS`).
+Global Markets → Client journey (URL params) → StudBot → Talk to StudBot → Payment (Solana USDT, gated) → After payment → Weekend package → StartMech (preview form, not sent) → Ecosystem partner wall (placeholder tiles from `PARTNERS`).
 
 ## Configuration (`config.js`)
 
