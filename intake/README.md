@@ -18,6 +18,7 @@ Single continuous-scroll client journey. **No backend**, no cookies, no analytic
 | `jhb_days` | Sandton chauffeur days for ride totals (if omitted, use the on-page day counter) |
 | `jhb_dates` | Optional date range label on Sandton lines (e.g. `Fri 11 – Sun 13 Dec`) |
 | `airport` | Set to `1` to add a $500 departure-day airport transfer (label from `until`) |
+| `vip` | Set to `1` to include VIP checkout ($400) in Sandton subtotal (or use the on-page checkbox) |
 | `ct_days` | Cape Town chauffeur days (`0` hides the Cape Town journey card and Cape Town subtotal) |
 | `ct_hotel` | Cape Town stay line on the journey card |
 | `ct_dates` | Optional free-text dates for the Cape Town leg |

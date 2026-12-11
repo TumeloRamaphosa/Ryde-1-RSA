@@ -41,6 +41,10 @@
     return params.get("airport") === "1";
   }
 
+  function parseVipFlag() {
+    return params.get("vip") === "1";
+  }
+
   function parseLockDisc() {
     const raw = params.get("lock_disc");
     if (raw == null || raw === "") return null;
@@ -66,6 +70,7 @@
     ctDates: q("ct_dates", ""),
     ctHotel: q("ct_hotel", "Your host will confirm your stay"),
     airport: parseAirportFlag(),
+    vip: parseVipFlag(),
     lockDisc: parseLockDisc(),
   };
 
@@ -195,6 +200,10 @@
     return label;
   }
 
+  function includeVip() {
+    return client.vip === true || els.vipCheckout?.checked === true;
+  }
+
   function buildPackage() {
     const jhbDays = sandtonDayCount();
     const dep = departureLabel();
@@ -205,7 +214,19 @@
         usd: DAILY_USD * jhbDays,
       },
     ];
-    const jhbSubtotal = DAILY_USD * jhbDays;
+    if (client.airport) {
+      jhbLines.push({
+        label: "Departure day airport transfer (" + dep + ")",
+        usd: AIRPORT_USD,
+      });
+    }
+    if (includeVip()) {
+      jhbLines.push({ label: "VIP checkout", usd: 400 });
+    }
+    if (els.secondCar?.checked) {
+      jhbLines.push({ label: "Second car (" + jhbDays + " d)", usd: 100 * jhbDays });
+    }
+    const jhbSubtotal = jhbLines.reduce((s, l) => s + l.usd, 0);
 
     const ctLines = [];
     const ctDays = client.ctDays;
@@ -217,20 +238,13 @@
     }
     const ctSubtotal = DAILY_USD * ctDays;
 
-    const airportUsd = client.airport ? AIRPORT_USD : 0;
-    const airportLabel = client.airport
-      ? "Departure day airport transfer (" + dep + ")"
-      : "";
-
-    const grandTotal = jhbSubtotal + ctSubtotal + airportUsd;
+    const grandTotal = jhbSubtotal + ctSubtotal;
 
     return {
       jhbLines,
       jhbSubtotal,
       ctLines,
       ctSubtotal,
-      airportUsd,
-      airportLabel,
       grandTotal,
     };
   }
@@ -255,14 +269,6 @@
         "</ul><p class=\"pkg-summary__subtotal\">Subtotal: $" +
         pkg.ctSubtotal.toLocaleString() +
         " USD</p></div>";
-    }
-    if (pkg.airportUsd > 0) {
-      html +=
-        '<div class="pkg-summary__group"><strong>Departure</strong><ul><li>' +
-        escapeHtml(pkg.airportLabel) +
-        " — $" +
-        pkg.airportUsd.toLocaleString() +
-        "</li></ul></div>";
     }
     html +=
       '<p class="pkg-summary__grand"><strong>Grand total: $' +
@@ -326,9 +332,6 @@
         text += "- " + l.label + ": $" + l.usd + "\n";
       });
       text += "Subtotal: $" + pkg.ctSubtotal + " USD\n";
-    }
-    if (pkg.airportUsd > 0) {
-      text += "\nDeparture:\n- " + pkg.airportLabel + ": $" + pkg.airportUsd + "\n";
     }
     if (bookings.length) {
       text += "\nBooking requests (host confirms):\n";
@@ -485,6 +488,7 @@
     els.invSvc = document.getElementById("pay-inv-svc");
     els.lunchText = document.getElementById("lunch-text");
     els.days = document.getElementById("pkg-days");
+    els.vipCheckout = document.getElementById("pkg-vip-checkout");
     els.secondCar = document.getElementById("pkg-second-car");
     els.pkgLive = document.getElementById("pkg-live-summary");
     els.invoiceList = document.getElementById("invoice-lines");
@@ -502,6 +506,9 @@
       els.days.value = String(client.jhbDays);
       els.days.disabled = true;
     }
+    if (client.vip && els.vipCheckout) {
+      els.vipCheckout.checked = true;
+    }
 
     setupPaymentGate();
     initClientJourney();
@@ -516,6 +523,7 @@
     updateScrollProgress();
 
     if (els.days) els.days.addEventListener("input", refreshPackageSummary);
+    if (els.vipCheckout) els.vipCheckout.addEventListener("change", refreshPackageSummary);
     if (els.secondCar) els.secondCar.addEventListener("change", refreshPackageSummary);
     if (els.copySummary) els.copySummary.addEventListener("click", copySummary);
 
