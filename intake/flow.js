@@ -1,13 +1,11 @@
 (function () {
   "use strict";
 
-  const STEP_COUNT = 6;
   const STORAGE_BOOKINGS = "studex_intake_bookings";
   const cfg = typeof INTAKE_CONFIG !== "undefined" ? INTAKE_CONFIG : {};
   const params = new URLSearchParams(window.location.search);
   const previewPay = params.get("preview") === "1";
-
-  let currentStep = 1;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function sanitizeText(v, max) {
     if (v == null) return "";
@@ -21,36 +19,12 @@
 
   const client = {
     name: q("name", "Guest"),
-    zar: Math.max(0, Number(params.get("zar")) || 0),
     inv: q("inv", "—"),
     svc: q("svc", "—"),
     lunch: q("lunch", "Your host will confirm your next engagement"),
   };
 
-  const els = {
-    progress: null,
-    progressLabel: null,
-    steps: [],
-    prev: null,
-    next: null,
-    step4: null,
-    payHost: null,
-    payPanel: null,
-    invDate: null,
-    invSvc: null,
-    lunchText: null,
-    days: null,
-    secondCar: null,
-    pkgLive: null,
-    invoiceList: null,
-    invoiceTotal: null,
-    zarEst: null,
-    copySummary: null,
-    fab: null,
-    drawer: null,
-    fabClose: null,
-    inlineStudbot: null,
-  };
+  const els = {};
 
   function paymentUnlocked() {
     return window.IntakePayment && window.IntakePayment.isConfirmed();
@@ -60,64 +34,80 @@
     return cfg.SHOW_PAYMENT === true || previewPay;
   }
 
-  function updateStep4Lock() {
-    const unlocked = paymentUnlocked();
-    if (els.step4) {
-      els.step4.classList.toggle("is-locked", !unlocked);
-    }
+  function updateAfterPaymentLock() {
+    const section = document.getElementById("section-after-payment");
+    if (!section) return;
+    section.classList.toggle("is-locked", !paymentUnlocked());
   }
 
-  function setStep(n) {
-    currentStep = Math.max(1, Math.min(STEP_COUNT, n));
-    const segs = document.querySelectorAll(".progress-segment");
-    segs.forEach((seg, i) => {
-      const idx = i + 1;
-      seg.classList.toggle("is-done", idx < currentStep);
-      seg.classList.toggle("is-current", idx === currentStep);
-    });
-    if (els.progressLabel) {
-      els.progressLabel.textContent = "Step " + currentStep + " of " + STEP_COUNT;
-    }
-    if (els.prev) els.prev.disabled = currentStep <= 1;
-    if (els.next) {
-      els.next.textContent = currentStep >= STEP_COUNT ? "Done" : "Next";
-    }
-    const target = document.getElementById("step-" + currentStep);
-    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
-    if (currentStep >= 3 && els.fab) els.fab.hidden = false;
+  function updateScrollProgress() {
+    const fill = document.getElementById("scroll-progress-fill");
+    if (!fill) return;
+    const doc = document.documentElement;
+    const scrollTop = doc.scrollTop || document.body.scrollTop;
+    const height = doc.scrollHeight - doc.clientHeight;
+    const pct = height > 0 ? Math.min(100, (scrollTop / height) * 100) : 0;
+    fill.style.width = pct + "%";
   }
 
-  function observeSteps() {
+  function initReveal() {
+    const sections = document.querySelectorAll(".journey-section");
+    if (reducedMotion) {
+      sections.forEach((s) => s.classList.add("is-visible"));
+      return;
+    }
     const obs = new IntersectionObserver(
       (entries) => {
         entries.forEach((e) => {
-          if (e.isIntersecting && e.intersectionRatio > 0.35) {
-            const id = e.target.id;
-            const m = id && id.match(/^step-(\d+)$/);
-            if (m) {
-              const n = parseInt(m[1], 10);
-              currentStep = n;
-              const segs = document.querySelectorAll(".progress-segment");
-              segs.forEach((seg, i) => {
-                const idx = i + 1;
-                seg.classList.toggle("is-done", idx < currentStep);
-                seg.classList.toggle("is-current", idx === currentStep);
-              });
-              if (els.progressLabel) {
-                els.progressLabel.textContent = "Step " + currentStep + " of " + STEP_COUNT;
-              }
-              if (els.prev) els.prev.disabled = currentStep <= 1;
-              if (currentStep >= 3 && els.fab) els.fab.hidden = false;
-            }
-          }
+          if (e.isIntersecting) e.target.classList.add("is-visible");
         });
       },
-      { rootMargin: "-30% 0px -45% 0px", threshold: [0.35] }
+      { rootMargin: "0px 0px -8% 0px", threshold: 0.12 }
     );
-    for (let i = 1; i <= STEP_COUNT; i++) {
-      const el = document.getElementById("step-" + i);
-      if (el) obs.observe(el);
-    }
+    sections.forEach((s) => obs.observe(s));
+  }
+
+  function initFabGate() {
+    const fab = document.getElementById("studbot-fab");
+    const payment = document.getElementById("section-payment");
+    if (!fab || !payment) return;
+    fab.hidden = true;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) fab.hidden = false;
+        });
+      },
+      { threshold: 0.15 }
+    );
+    obs.observe(payment);
+  }
+
+  function renderPartnerWall() {
+    const wall = document.getElementById("partner-wall");
+    if (!wall) return;
+    const list = Array.isArray(cfg.PARTNERS) ? cfg.PARTNERS : [];
+    wall.innerHTML = "";
+    list.forEach((p, i) => {
+      const tile = document.createElement("article");
+      tile.className = "partner-tile";
+      tile.innerHTML =
+        '<div class="partner-tile__logo" aria-hidden="true"></div>' +
+        '<p class="partner-tile__name">Partner (name pending clearance)</p>' +
+        "<p class=\"partner-tile__desc\">" +
+        escapeHtml(p.descriptor || "Ecosystem partner") +
+        "</p>";
+      tile.setAttribute("aria-label", "Partner tile " + (i + 1) + ", name pending clearance");
+      wall.appendChild(tile);
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
 
   function loadBookings() {
@@ -171,14 +161,7 @@
     if (bookings.length) {
       html += '<strong class="booking-note">Booking request: your host confirms</strong><ul>';
       bookings.forEach((b) => {
-        html +=
-          "<li>" +
-          b.restaurant +
-          " — " +
-          b.datetime +
-          ", party " +
-          b.party +
-          "</li>";
+        html += "<li>" + b.restaurant + " — " + b.datetime + ", party " + b.party + "</li>";
       });
       html += "</ul>";
     }
@@ -239,17 +222,63 @@
     if (els.invSvc) els.invSvc.textContent = client.svc;
   }
 
-  function initGreeting() {
-    const g = document.getElementById("intake-greeting");
-    if (g) g.textContent = "Hello, " + client.name;
+  function initStartMech() {
+    const form = document.getElementById("startmech-form");
+    const success = document.getElementById("startmech-success");
+    const sector = document.getElementById("startmech-sector");
+    const otherWrap = document.getElementById("sector-other-wrap");
+    if (!form) return;
+
+    sector?.addEventListener("change", () => {
+      const isOther = sector.value === "other";
+      if (otherWrap) otherWrap.hidden = !isOther;
+    });
+
+    form.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(form);
+      const company = sanitizeText(fd.get("company"), 120);
+      const reg = sanitizeText(fd.get("registration"), 64);
+      const sec = sanitizeText(fd.get("sector"), 40);
+      const secOther = sanitizeText(fd.get("sector_other"), 80);
+      const offers = sanitizeText(fd.get("offers"), 500);
+
+      if (!company || !reg || !sec || !offers) {
+        form.reportValidity();
+        return;
+      }
+      if (sec === "other" && !secOther) {
+        const otherInput = form.querySelector('[name="sector_other"]');
+        if (otherInput) otherInput.setCustomValidity("Describe your sector");
+        form.reportValidity();
+        otherInput?.setCustomValidity("");
+        return;
+      }
+      form.hidden = true;
+      if (success) success.hidden = false;
+    });
+  }
+
+  function initStudbotDrawer() {
+    if (!els.fab || !els.drawer) return;
+    els.fab.addEventListener("click", () => {
+      els.drawer.hidden = !els.drawer.hidden;
+      if (!els.drawer.hidden) {
+        const dr = document.getElementById("studbot-drawer-root");
+        if (dr && !dr.dataset.mounted && window.StudBotGuide) {
+          dr.innerHTML = window.StudBotGuide.mountTemplateHTML();
+          dr.dataset.mounted = "1";
+          window.StudBotGuide.mount(dr);
+        }
+      }
+    });
+    els.fabClose?.addEventListener("click", () => {
+      els.drawer.hidden = true;
+      window.StudBotGuide?.stopSpeech();
+    });
   }
 
   function init() {
-    els.progress = document.getElementById("progress-track");
-    els.progressLabel = document.getElementById("progress-label");
-    els.prev = document.getElementById("nav-prev");
-    els.next = document.getElementById("nav-next");
-    els.step4 = document.getElementById("step-5");
     els.payHost = document.getElementById("pay-host-msg");
     els.payPanel = document.getElementById("pay-panel");
     els.invDate = document.getElementById("pay-inv-date");
@@ -265,18 +294,20 @@
     els.fab = document.getElementById("studbot-fab");
     els.drawer = document.getElementById("studbot-drawer");
     els.fabClose = document.getElementById("studbot-drawer-close");
-    els.inlineStudbot = document.getElementById("studbot-inline-root");
 
-    initGreeting();
-    setupPaymentGate();
+    const greeting = document.getElementById("intake-greeting");
+    if (greeting) greeting.textContent = "Hello, " + client.name;
     if (els.lunchText) els.lunchText.textContent = client.lunch;
 
-    if (els.prev) els.prev.addEventListener("click", () => setStep(currentStep - 1));
-    if (els.next) {
-      els.next.addEventListener("click", () => {
-        if (currentStep < STEP_COUNT) setStep(currentStep + 1);
-      });
-    }
+    setupPaymentGate();
+    renderPartnerWall();
+    initStartMech();
+    initReveal();
+    initFabGate();
+    initStudbotDrawer();
+
+    window.addEventListener("scroll", updateScrollProgress, { passive: true });
+    updateScrollProgress();
 
     if (els.days) els.days.addEventListener("input", refreshPackageSummary);
     if (els.secondCar) els.secondCar.addEventListener("change", refreshPackageSummary);
@@ -296,39 +327,16 @@
       });
     });
 
-    if (els.fab && els.drawer) {
-      els.fab.hidden = true;
-      els.fab.addEventListener("click", () => {
-        els.drawer.hidden = !els.drawer.hidden;
-        if (!els.drawer.hidden) {
-          const dr = document.getElementById("studbot-drawer-root");
-          if (dr && !dr.dataset.mounted && window.StudBotGuide) {
-            dr.innerHTML = window.StudBotGuide.mountTemplateHTML();
-            dr.dataset.mounted = "1";
-            window.StudBotGuide.mount(dr);
-          }
-        }
-      });
-    }
-    if (els.fabClose && els.drawer) {
-      els.fabClose.addEventListener("click", () => {
-        els.drawer.hidden = true;
-        if (window.StudBotGuide) window.StudBotGuide.stopSpeech();
-      });
-    }
-
     window.addEventListener("studex-payment-confirmed", () => {
-      updateStep4Lock();
-      if (currentStep === 4) setStep(5);
+      updateAfterPaymentLock();
     });
 
-    updateStep4Lock();
-    observeSteps();
-    setStep(1);
+    updateAfterPaymentLock();
     refreshPackageSummary();
 
-    document.getElementById("greeting-name") &&
-      (document.getElementById("greeting-name").textContent = client.name);
+    if (window.StudBotGuide?.initScrollNarration) {
+      window.StudBotGuide.initScrollNarration();
+    }
   }
 
   if (document.readyState === "loading") {

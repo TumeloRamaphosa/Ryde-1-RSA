@@ -4,13 +4,24 @@
 /* eslint-disable no-unused-vars */
 
 const INTAKE_CONFIG = {
-  /** When false, payment step shows host message unless ?preview=1 */
   SHOW_PAYMENT: false,
-  /** Live LLM chat — off; stub only */
   CHAT_ENABLED: false,
-  /** Optional hosted video URLs (empty = poster placeholder) */
   VIDEO_1_URL: "",
   VIDEO_2_URL: "",
+  /**
+   * Ecosystem wall placeholders only — no cleared partner names or logo URLs in repo.
+   * Each tile shows a generic descriptor; display label is fixed in the UI.
+   */
+  PARTNERS: [
+    { id: "eco-1", descriptor: "Industrial technology partner" },
+    { id: "eco-2", descriptor: "Healthcare partner" },
+    { id: "eco-3", descriptor: "Global technology partner" },
+    { id: "eco-4", descriptor: "Headquarters presence: Silicon Valley" },
+    { id: "eco-5", descriptor: "Agricultural supply partner" },
+    { id: "eco-6", descriptor: "Logistics and trade partner" },
+    { id: "eco-7", descriptor: "Advanced manufacturing partner" },
+    { id: "eco-8", descriptor: "Regional market access partner" },
+  ],
 };
 
 if (typeof module !== "undefined" && module.exports) {

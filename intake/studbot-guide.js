@@ -19,18 +19,35 @@
     return n || "Guest";
   }
 
-  const WALKTHROUGH = function (name) {
-    return (
-      "Hello " +
-      name +
-      ". I am StudBot, Studex's guide for your visit. " +
-      "Studex Global Markets is an AI-native operating company. We help with arrival assistance, VIP concierge, " +
-      "agent-run businesses, and supply lines for coffee and meat. " +
-      "Your business can partner with Studex through a pilot, a technical integration, or a revenue share model — terms to be agreed with your Studex host. " +
-      "Use the steps on this page for payment on Solana when your host enables it, and for weekend ride and restaurant requests. " +
-      "I do not connect to the internet for answers here; your host is available for anything live."
-    );
-  };
+  function showPaymentUi() {
+    return cfg.SHOW_PAYMENT === true || param("preview") === "1";
+  }
+
+  function sectionNarration() {
+    const name = guestName();
+    const payLine = showPaymentUi()
+      ? "When payment is enabled on your link, send Solana USDT only using the QR code. We never ask for your recovery phrase."
+      : "Payment details are shared by your Studex host when your invoice is ready.";
+    return {
+      "section-global-markets":
+        "Hello " +
+        name +
+        ". Welcome to Studex Global Markets — a permanent virtual trade floor for international business, with a shared ecosystem, your private agent workspace, and Studex Super Agents that learn your business.",
+      "section-studbot":
+        "StudBot is Studex's business agent: persistent business memory and an agent OS with approvals. You can partner through a pilot, integration, or revenue share — terms to be agreed with your host.",
+      "section-talk-studbot":
+        "This is your scripted guide. Tap Play journey to hear each part as you scroll, or use the FAQ chips for quick answers. Live chat is not on yet — your host is on hand.",
+      "section-payment": payLine,
+      "section-after-payment":
+        "After payment is confirmed, your next engagement details appear here. Studex supplies the coffee and meat for your visit.",
+      "section-weekend":
+        "The weekend ride package includes chauffeur day access, VIP checkout, and optional second car. George is your chauffeur. Use Tang or Blockman tabs to add booking requests to your on-page summary only.",
+      "section-startmech":
+        "StartMech is where your company profile will live so Studex agents can work with your context. The form below is a preview — nothing is sent yet.",
+      "section-ecosystem":
+        "This ecosystem wall previews partners cleared for the Global Markets network. Names and logos appear after approval. Studex Global Markets connects you with established companies across Africa, Europe, Asia and the US.",
+    };
+  }
 
   const FAQ = {
     "What is Studex?":
@@ -48,29 +65,19 @@
     "Who is my chauffeur?":
       "Your chauffeur is George. He handles chauffeur-driven access within the weekend ride package. Details are confirmed by your Studex host.",
     "How do I book Tang or Blockman?":
-      "On the weekend package step, open the Tang or Blockman tab, pick date, time, and party size, then tap Add to my invoice. That adds a booking request to your on-page summary only — your host confirms; nothing is sent from this page.",
+      "In the weekend package section, open the Tang or Blockman tab, pick date, time, and party size, then tap Add to my invoice. That adds a booking request to your on-page summary only — your host confirms; nothing is sent from this page.",
   };
 
   const speech =
     typeof window !== "undefined" && window.speechSynthesis ? window.speechSynthesis : null;
-  let utterance = null;
   let speaking = false;
   let muted = false;
   let paused = false;
+  let tourMode = false;
+  const narratedSections = new Set();
+  let narrateObserver = null;
 
-  const els = {
-    caption: null,
-    playBtn: null,
-    pauseBtn: null,
-    muteBtn: null,
-    chips: null,
-    answer: null,
-    stub: null,
-    video1: null,
-    video2: null,
-    poster1: null,
-    poster2: null,
-  };
+  const els = {};
 
   function bindEls(root) {
     els.caption = root.querySelector("#studbot-caption");
@@ -95,33 +102,40 @@
     speech.cancel();
     speaking = false;
     paused = false;
-    utterance = null;
     if (els.playBtn) els.playBtn.disabled = false;
-    if (els.pauseBtn) els.pauseBtn.disabled = true;
+    if (els.pauseBtn) {
+      els.pauseBtn.disabled = true;
+      els.pauseBtn.textContent = "Pause";
+    }
   }
 
-  function speakText(text) {
+  function speakText(text, opts) {
+    const options = opts || {};
     if (!speech || muted) {
       setCaption(text);
-      return;
+      return Promise.resolve();
     }
     stopSpeech();
-    utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = 0.95;
-    utterance.onstart = () => {
-      speaking = true;
-      paused = false;
-      if (els.playBtn) els.playBtn.disabled = true;
-      if (els.pauseBtn) els.pauseBtn.disabled = false;
-    };
-    utterance.onend = utterance.onerror = () => {
-      speaking = false;
-      paused = false;
-      if (els.playBtn) els.playBtn.disabled = false;
-      if (els.pauseBtn) els.pauseBtn.disabled = true;
-    };
-    setCaption(text);
-    speech.speak(utterance);
+    return new Promise((resolve) => {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 0.95;
+      utterance.onstart = () => {
+        speaking = true;
+        paused = false;
+        if (els.playBtn) els.playBtn.disabled = true;
+        if (els.pauseBtn) els.pauseBtn.disabled = false;
+      };
+      utterance.onend = utterance.onerror = () => {
+        speaking = false;
+        paused = false;
+        if (els.playBtn) els.playBtn.disabled = tourMode;
+        if (els.pauseBtn) els.pauseBtn.disabled = true;
+        if (options.onEnd) options.onEnd();
+        resolve();
+      };
+      setCaption(text);
+      speech.speak(utterance);
+    });
   }
 
   function onVideoPlay(which) {
@@ -139,7 +153,7 @@
     const v1 = cfg.VIDEO_1_URL && String(cfg.VIDEO_1_URL).trim();
     const v2 = cfg.VIDEO_2_URL && String(cfg.VIDEO_2_URL).trim();
 
-    function attach(videoEl, posterEl, url, title) {
+    function attach(videoEl, posterEl, url) {
       if (!videoEl) return;
       if (url) {
         videoEl.src = url;
@@ -154,8 +168,8 @@
       videoEl.addEventListener("ended", onVideoPause);
     }
 
-    attach(els.video1, els.poster1, v1, "Studex and Global Markets in one minute");
-    attach(els.video2, els.poster2, v2, "Your company with Studex in one minute");
+    attach(els.video1, els.poster1, v1);
+    attach(els.video2, els.poster2, v2);
   }
 
   function renderChips(container) {
@@ -167,6 +181,7 @@
       btn.className = "faq-chip";
       btn.textContent = q;
       btn.addEventListener("click", () => {
+        tourMode = false;
         container.querySelectorAll(".faq-chip").forEach((c) => c.classList.remove("is-active"));
         btn.classList.add("is-active");
         const a = FAQ[q];
@@ -177,11 +192,45 @@
     });
   }
 
+  function narrateSection(sectionId) {
+    const scripts = sectionNarration();
+    const text = scripts[sectionId];
+    if (!text || narratedSections.has(sectionId)) return;
+    narratedSections.add(sectionId);
+    speakText(text);
+  }
+
+  function initScrollNarration() {
+    if (narrateObserver) return;
+    narrateObserver = new IntersectionObserver(
+      (entries) => {
+        if (!tourMode) return;
+        entries.forEach((e) => {
+          if (e.isIntersecting && e.intersectionRatio >= 0.35) {
+            narrateSection(e.target.id);
+          }
+        });
+      },
+      { threshold: [0.35, 0.5] }
+    );
+    document.querySelectorAll(".journey-section[data-narrate-order]").forEach((s) => {
+      narrateObserver.observe(s);
+    });
+  }
+
   function wireControls() {
-    const script = WALKTHROUGH(guestName());
     if (els.playBtn) {
       els.playBtn.addEventListener("click", () => {
-        speakText(script);
+        tourMode = true;
+        narratedSections.clear();
+        if (els.playBtn) els.playBtn.disabled = true;
+        setCaption("Journey mode on — scroll to hear each section. FAQ chips pause the tour.");
+        const first = document.getElementById("section-global-markets");
+        if (first) {
+          const scripts = sectionNarration();
+          narratedSections.add("section-global-markets");
+          speakText(scripts["section-global-markets"]);
+        }
       });
     }
     if (els.pauseBtn) {
@@ -226,7 +275,9 @@
     renderChips(els.chips);
     setupVideos(root);
     wireControls();
-    setCaption("Tap Play walkthrough to hear the guide. FAQ chips answer common questions on-device.");
+    setCaption(
+      "Tap Play journey, then scroll the page to hear each section. FAQ chips answer common questions on-device."
+    );
   }
 
   function mountTemplateHTML() {
@@ -234,13 +285,13 @@
     return (
       '<div class="studbot-panel studbot-with-video">' +
       '<div id="studbot-live-stub" class="studbot-live-stub" role="status"></div>' +
-      '<p class="kicker">Step 3 · Talk to StudBot</p>' +
+      '<p class="kicker">Talk to StudBot</p>' +
       '<h3 class="slide-card__title">Guided <span class="text-accent">walkthrough</span></h3>' +
       '<p class="lead-copy">Hello, <strong>' +
       escapeHtml(name) +
       "</strong>. Scripted guide only — no live AI on this page.</p>" +
       '<div class="voice-controls">' +
-      '<button type="button" id="studbot-play" class="btn btn--primary">Play walkthrough</button>' +
+      '<button type="button" id="studbot-play" class="btn btn--primary">Play journey</button>' +
       '<button type="button" id="studbot-pause" class="btn btn--ghost">Pause</button>' +
       '<button type="button" id="studbot-mute" class="btn btn--ghost">Mute voice</button>' +
       "</div>" +
@@ -252,13 +303,13 @@
       '<div class="video-card">' +
       "<h3>Studex and Global Markets in one minute</h3>" +
       '<div id="video-poster-1" class="video-poster">Video coming soon</div>' +
-      '<video id="studbot-video-1" controls playsinline hidden aria-label="Studex and Global Markets in one minute"></video>' +
+      '<video id="studbot-video-1" controls playsinline hidden aria-label="Overview video placeholder"></video>' +
       '<p class="video-caption">Overview of Global Markets services.</p>' +
       "</div>" +
       '<div class="video-card">' +
       "<h3>Your company with Studex in one minute</h3>" +
       '<div id="video-poster-2" class="video-poster">Video coming soon</div>' +
-      '<video id="studbot-video-2" controls playsinline hidden aria-label="Your company with Studex in one minute"></video>' +
+      '<video id="studbot-video-2" controls playsinline hidden aria-label="Partnership video placeholder"></video>' +
       '<p class="video-caption">How partnering with Studex can work.</p>' +
       "</div>" +
       "</div></div>"
@@ -266,7 +317,7 @@
   }
 
   function escapeHtml(s) {
-  return String(s)
+    return String(s)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
@@ -277,16 +328,14 @@
     mount,
     mountTemplateHTML,
     stopSpeech,
+    initScrollNarration,
   };
 
   document.addEventListener("DOMContentLoaded", () => {
     const inline = document.getElementById("studbot-inline-root");
-    if (inline) mount(inline);
-    const drawerRoot = document.getElementById("studbot-drawer-root");
-    if (drawerRoot && !drawerRoot.dataset.mounted) {
-      drawerRoot.innerHTML = mountTemplateHTML();
-      drawerRoot.dataset.mounted = "1";
-      mount(drawerRoot);
+    if (inline) {
+      inline.innerHTML = mountTemplateHTML();
+      mount(inline);
     }
   });
 })();
