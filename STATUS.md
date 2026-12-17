@@ -7,8 +7,8 @@
 | Claude (Mac mini, Phatu) | claude/studio-access (PR #7) | Studex Studio: Doop, OpenHiggsfield, LiteLLM gateway, integrations | Live on tailnet; see studio/README.md | 2026-12-17 18:05 |
 
 ## Waiting on Tumelo
-- **Call centre token to Kimi:** token generated at `~/.studex/callcentre/bridge-token` on the Mac (600). Tailnet one-time link was declined; Tumelo copies it to `/opt/studex-voice/.callcentre-token` on the VPS, or names another route.
-- **Call centre restart with the token:** it runs by hand (`python3 server.py --host 127.0.0.1 --port 8790`, started by Codex); restart with `CALLCENTRE_BRIDGE_TOKEN` loaded from that file. Whoever restarts must keep its other env (Google sign-in, public URL).
+- **Call centre token to Kimi:** the token is `~/.studex/callcentre/bridge.token` (600), already loaded by `~/.studex/callcentre/run.sh`. Bridge verified 2026-12-17 18:10: 401 without token, live Hermes reply with it, locally and over tailnet :8444. Tailnet one-time link was declined; Tumelo copies the file to `/opt/studex-voice/.callcentre-token` on the VPS, or names another route.
+- **run.sh still says CALLCENTRE_PUBLIC_URL :8443** (call centre now on :8444); fix on next restart.
 - **Tailscale ACL:** let `tag:kimi-vps` reach :8444 (call centre moved there; :8443 is Jitsi). Kimi's bridge URL becomes `https://projects-mac-mini.tailf7273b.ts.net:8444/api/bridge/turn`.
 - **LiteLLM Ollama key:** copy `OLLAMA_API_KEY` from `~/.hermes/.env` into `~/studex-studio/litellm/litellm.env` (blocked for agents), plus `ANTHROPIC_API_KEY`; then `studio.sh stop && studio.sh start`.
 - **Codex Notion/ClickUp sign-in:** `codex mcp login notion` (t.ramaphosa@studex.dev) and `codex mcp login clickup` (info@studexmeat.com).

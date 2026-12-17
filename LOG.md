@@ -11,6 +11,6 @@ Newest at the bottom. Times are UTC.
 - Studio live, tailnet only: Doop :4300 (Vite moved to 4301 by Codex), OpenHiggsfield :4500, LiteLLM :4010 (4000 = NoMachine), call centre :8444, voice portal :443. Control: `~/studex-studio/studio.sh status|start|stop`. Access sheet: `studio/README.md` on branch claude/studio-access (PR #7); device files also on studex-agent-os PR #1.
 - Gateway aliases: studex-routine (Ollama Cloud gpt-oss:120b), studex-client (Sonnet 5.5), studex-code (Opus 5.5). Needs Ollama + Anthropic keys in litellm.env to answer.
 - Integrations: AgentMail key in `~/studex-studio/secrets/integrations.env` (verified 200); launcher `~/studex-studio/bin/agentmail-mcp`; Codex has agentmail/notion/clickup MCP (Notion/ClickUp await sign-in). Rule: reuse the 10 AgentMail inboxes, never create.
-- Call centre: `CALLCENTRE_BRIDGE_TOKEN` generated (file only); not yet loaded into the running server, not yet on the VPS.
+- Call centre: bridge already live with the existing token (`~/.studex/callcentre/bridge.token`, loaded by run.sh). Verified 401 without / Hermes reply with, local and tailnet :8444. Only the VPS copy + ACL remain.
 - Skill for any agent: `~/.claude/skills/studex-studio/SKILL.md`. Never print or commit key values.
 
