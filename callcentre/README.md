@@ -1,0 +1,67 @@
+# Call centre command centre
+
+AI agents answer callers; a supervisor signed in with Google watches every live call and can
+switch the answering agent or take the call over as a person.
+
+- **Agents:** Hermes (profile `gareth`, via `hermes -z`) and OpenClaw (`openclaw agent --agent main`).
+  If the chosen agent fails, the call falls back to the other one and the transcript says why.
+- **Caller line (free, built):** `/call` is a browser phone. Speech to text runs in the browser
+  (Web Speech API), replies are spoken with macOS `say` (South African voice Tessa) or the browser's
+  own voice. No phone number needed.
+- **Phone line (hook only):** `POST /api/bridge/turn` lets an existing telephony bridge (for example
+  the Twilio bridge on the VPS) send each caller utterance here and speak back the reply, so phone
+  calls show up in the command centre too. Disabled until `CALLCENTRE_BRIDGE_TOKEN` is set.
+- **Supervisor:** `/` needs Google sign-in; only emails in `CALLCENTRE_ALLOWED_EMAILS`
+  (default `agentcyberpunk7@gmail.com`) get in.
+
+## Run on the Mac mini
+
+```bash
+cd callcentre
+python3 server.py --check-google      # validates the Google client JSON, prints the redirect URI to register
+python3 server.py                     # http://127.0.0.1:8790  (caller line: /call)
+python3 server.py --dev-login         # local only: adds /auth/dev to sign in without Google for testing
+python3 -m unittest discover -s tests
+```
+
+## Google sign-in setup
+
+1. In Google Cloud Console > APIs & Services > Credentials, create an **OAuth client ID** of type
+   **Web application** (a Desktop client will not work for a web page).
+2. Add the authorised redirect URI that `--check-google` prints, e.g.
+   `http://localhost:8790/auth/callback`, and the tailnet one if you publish it
+   (`https://<host>.ts.net/auth/callback`, with `CALLCENTRE_PUBLIC_URL` set to match).
+3. Download the JSON and put it at `~/.studex/callcentre/google_client_secret.json`
+   (or point `CALLCENTRE_GOOGLE_CLIENT_FILE` at it). It must never be committed; `.gitignore` blocks it.
+
+The server uses the authorization-code flow with PKCE and checks the ID token (audience, issuer,
+verified email, expiry) with Google before letting anyone in.
+
+## Settings (environment)
+
+| Variable | Default |
+|---|---|
+| `CALLCENTRE_GOOGLE_CLIENT_FILE` | `~/.studex/callcentre/google_client_secret.json` |
+| `CALLCENTRE_ALLOWED_EMAILS` | `agentcyberpunk7@gmail.com` (comma separated) |
+| `CALLCENTRE_PUBLIC_URL` | empty (uses the request host) |
+| `CALLCENTRE_ORG` | `Global Markets` (name the agent answers with; a guess, change as needed) |
+| `CALLCENTRE_DATA` | `~/.studex/callcentre` (call transcripts as JSON, session key) |
+| `CALLCENTRE_HERMES_PROFILE` / `_PROVIDER` / `_MODEL` | `gareth` / `ollama-cloud` / `deepseek-v4.1-flash` |
+| `CALLCENTRE_OPENCLAW_AGENT` | `main` |
+| `CALLCENTRE_FALLBACK` | `1` |
+| `CALLCENTRE_BRIDGE_TOKEN` | empty (phone bridge off) |
+
+## Phone options
+
+| Option | Cost | Notes |
+|---|---|---|
+| Browser caller line (`/call`) | free | Built here. Works on any phone browser via a link or QR code. |
+| Existing VPS Twilio bridge (`/opt/studex-voice`) | already paid | Preferred next step: point its "brain" at `/api/bridge/turn` over Tailscale. |
+| Asterisk / FreeSWITCH on the VPS | software free | Still needs a SIP trunk and a number from a carrier, which costs money. |
+| Twilio or ElevenLabs Agents numbers | paid | Not bought. Ask before buying anything. |
+
+## Safety notes
+
+- Public callers reach agents that have tools. The prompt forbids file changes and internal details,
+  but keep the server on 127.0.0.1 or the tailnet until it has been tested with real callers.
+- Transcripts are stored locally under `CALLCENTRE_DATA`, not in either vault.
