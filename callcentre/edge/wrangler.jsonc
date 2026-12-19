@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "studex-call-centre",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "../hub/public", "binding": "ASSETS" },
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "Hub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
+  "ai": { "binding": "AI" },
+  "vars": {
+    "ALLOW_ORIGINS": "https://studex-group.com,https://www.studex-group.com",
+    "AI_MODEL": "@cf/meta/llama-3.1-8b-instruct",
+    "OLLAMA_MODEL": "gemma4:31b",
+    "BRAIN_CHARS": "16000"
+  },
+  // Keys you added in the Cloudflare Secrets Store: fill store_id and secret_name to match the dashboard
+  // (Secrets Store > your store). These are names only, never values. Remove any you don't use.
+  "secrets_store_secrets": [
+    { "binding": "GOOGLE_API_KEY", "store_id": "<your-store-id>", "secret_name": "GOOGLE_API_KEY" },
+    { "binding": "AGENTMAIL_API_KEY", "store_id": "<your-store-id>", "secret_name": "AGENTMAIL_API_KEY" }
+  ],
+  "observability": { "enabled": true }
+}

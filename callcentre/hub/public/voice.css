@@ -1,0 +1,7 @@
+.stage{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:radial-gradient(circle at 50% 40%,#1a1408,#07070a 60%)}
+.orb{width:180px;height:180px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;box-shadow:0 0 40px #d4a84333}
+.orb span{width:60%;height:60%;border-radius:50%;background:radial-gradient(circle,#f3d27a,#d4a843 60%,transparent 70%);opacity:.5;transition:transform .15s}
+.orb.listening span{animation:breathe 1.6s infinite}.orb.speaking span{animation:talk .35s infinite alternate;opacity:.95}.orb.thinking span{animation:spin 1s linear infinite;opacity:.7}
+@keyframes breathe{50%{transform:scale(1.12)}}@keyframes talk{to{transform:scale(1.25)}}@keyframes spin{to{transform:rotate(360deg) scale(.9)}}
+.stage h1{margin:6px 0 0;font-size:28px}.stage p{color:var(--mute);margin:0}
+.said{max-width:640px;color:var(--ink);opacity:.85;min-height:3em}

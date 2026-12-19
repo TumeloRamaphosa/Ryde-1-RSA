@@ -1,4 +1,81 @@
-# Call centre command centre
+# Studex call centre
+
+Talking agents that close deals. Every client gets its own agent room; every conversation (web chat, voice,
+phone, Google Meet / Zoom, Google Chat) shows on one live board where a person can take over; every
+conversation is saved to the Obsidian vault and Notion; and a nightly loop turns those notes into memory
+and lessons, so the agents get better at selling.
+
+```
+ client page /c/<slug>   voice page /voice/<slug>   phone (VPS Twilio bridge)   Meet/Zoom (Attendee)   Google Chat
+          \                     |                           |                         |                  /
+           \------------------- hub/server.js  (brain + one live board + take-over) -----------------/
+                                   |                     |                       |
+                   Model House (LiteLLM) -> Ollama   sales vault (Obsidian)   archive -> Obsidian + Notion
+                                                         ^                           |
+                                                         '------ learn/learn.mjs ----'  (nightly memory + lessons)
+```
+
+| Folder | What | State |
+|---|---|---|
+| `hub/` | The core (Node 22, no dependencies). Client rooms, Ops Floor with Take over / Hand back / team notes, deal outcome buttons, script designer, phone bridge, OpenAI-compatible brain for voice engines, voice page, Google Chat app, meeting launcher, Obsidian + Notion archive | Built. `npm test` runs an end-to-end smoke test of every channel |
+| `edge/` | The same rooms and Ops Floor on Cloudflare Workers + one Durable Object (always on, free plan). Reads keys from `wrangler secret` or the Cloudflare Secrets Store | Bundles (`wrangler deploy --dry-run`). Not deployed. Voice, phone, meetings and archive are Node-only for now |
+| `server.py`, `static/`, `tests/` | Phone desk from PR #5: browser caller line, Google sign-in supervisor board, Hermes / OpenClaw agents | Built, 9 tests pass |
+| `vault/sales-vault/` | Copy of gareth-brain `10-Sales-Vault` (PR 1): what agents say, sell and quote, `agent-brain` tags, client cards | Copy; the source of truth stays in gareth-brain |
+| `learn/` | Nightly loop: per-client memory (`05-Clients/<slug>-memory.md`) and anonymous lessons from won/lost deals (`03-Agent-Playbook/lessons-learned.md`, draft until reviewed) | Built, needs a brain to run |
+| `voice/` | Voice engines (browser, Pipecat, Gemini 4 Live, ElevenLabs), Jarvis app (from new-one), talking guide (from PR #8) | See `voice/README.md` |
+| `meetings/` | Agents in Google Meet / Zoom / Teams: Attendee (default), joinly, Vexa, Recall.ai | See `meetings/README.md` |
+| `deploy/mac/` | launchd for the hub (always on) and the learning loop (02:30 nightly) | Ready to install |
+
+## Run the hub on the Mac mini (pilot)
+```bash
+mkdir -p ~/.studex/call-centre && cp callcentre/hub/.env.example ~/.studex/call-centre/hub.env && chmod 600 ~/.studex/call-centre/hub.env
+# fill HUB_SECRET, TEAM_KEY, LITELLM_URL (Model House), VAULT_DIR, ARCHIVE_DIR (see below)
+cd callcentre/hub && node server.js add-client phatu "Phatu" "Phatu" "Phatu Agent"   # prints the access code once
+sh ../deploy/mac/run-hub.sh        # Ops Floor at http://127.0.0.1:4700 , client room at /c/phatu
+npm test                           # smoke test, no keys needed
+```
+On the Mac set `VAULT_DIR` to the gareth-brain `10-Sales-Vault` folder and `ARCHIVE_DIR` to a client-facing
+folder such as `gareth-brain/11-Conversations`, so brain-sync.sh pushes the notes. Never point either at
+Gareth- Intenal. Team notes never leave the hub; the archive holds only what the client could see.
+
+Linux box instead: `cd callcentre/hub && cp .env.example .env && docker compose up -d` (add `--profile tunnel`
+with `CF_TUNNEL_TOKEN` for a public hostname).
+
+## How the agents close deals
+- **Script designer** (Ops Floor > Scripts): per client, the opening line, goal, what to sell, allowed topics,
+  topics to avoid, when to bring in a person, voice and channels. Saved as the client card
+  `05-Clients/<slug>.md` in the vault and used from the next message. "Preview as client" opens their room.
+- **Sales vault**: golden rules, pricing, objections, closing and trial playbooks, loaded by topic.
+- **Outcome buttons** on every conversation: Won / Follow up / Lost / Open plus a next step. If you don't set one,
+  the hub asks the model for a summary, outcome and next step when the conversation goes quiet.
+- **Learning loop**: `learn/learn.mjs` reads the archive and writes what the agents remember about each client and
+  what is winning and losing deals. Lessons stay a draft until you add `agent-brain` to their tags.
+
+## Notion
+Create a database "Client Conversations" with these columns, share it with your Notion integration, and set
+`NOTION_TOKEN` and `NOTION_DB`: Name (title), Client (text), Channel (select), Outcome (select), Summary (text),
+Next step (text), Date (date), Note (text). Each conversation is one row, updated as it changes.
+
+## Google Chat
+Create a Google Chat app (HTTP endpoint) in Google Cloud pointing at `<PUBLIC_URL>/api/x/gchat`, set
+`GCHAT_AUDIENCE` to the project number and `GCHAT_SPACES` to map spaces to clients. The hub checks Google's
+signature on every request. Replies from a teammate in take-over are only seen on the caller's next message
+for now (sending them straight away needs the Chat API with a service account).
+
+## Keys
+Never in git or chat. Mac mini: `~/.studex/call-centre/hub.env` (chmod 600) or Keychain. Cloudflare: `wrangler
+secret put NAME` or the Secrets Store (bindings in `edge/wrangler.jsonc`, names only).
+
+## Free and paid options
+| Need | Free / open source (default) | Paid option |
+|---|---|---|
+| Brain | Model House (LiteLLM) with local models, then Ollama Cloud | Claude / Gemini through Model House |
+| Voice | Browser speech, Pipecat + faster-whisper + Kokoro/Piper | Gemini 4 Live, ElevenLabs Agents |
+| Meetings | Attendee, joinly | Recall.ai |
+| Phone | Browser caller line | Twilio numbers (ask first) |
+| Live chat inbox | this hub | Intercom Fin, Crisp |
+
+## Phone desk: `server.py` (Python command centre)
 
 AI agents answer callers; a supervisor signed in with Google watches every live call and can
 switch the answering agent or take the call over as a person.

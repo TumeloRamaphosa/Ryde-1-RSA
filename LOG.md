@@ -14,3 +14,8 @@ Newest at the bottom. Times are UTC.
 - Call centre: bridge already live with the existing token (`~/.studex/callcentre/bridge.token`, loaded by run.sh). Verified 401 without / Hermes reply with, local and tailnet :8444. Only the VPS copy + ACL remain.
 - Skill for any agent: `~/.claude/skills/studex-studio/SKILL.md`. Never print or commit key values.
 
+
+## 2026-12-19 07:15 · Claude (Phatu project) · call centre assembled
+- Branch `agent/claude/call-centre` (on top of PR #5). Added `callcentre/hub/` (per-client rooms + Ops Floor, now also phone bridge, `/v1/chat/completions` for voice engines and meeting bots, voice page with barge-in, Google Chat app, Attendee meeting launcher, deal outcome, script designer writing client cards to the vault, Obsidian Markdown + Notion archive), `callcentre/edge/` (Cloudflare build, WebSocket feed, Secrets Store bindings), `callcentre/learn/learn.mjs` (nightly client memory + lessons), `callcentre/voice/`, `callcentre/meetings/`, `callcentre/deploy/mac/`, `callcentre/vault/sales-vault/`.
+- Verified: `node callcentre/hub/test/smoke.mjs` passes (chat, script, phone bridge + takeover, OpenAI endpoint plain + stream, voice link, outcome + archive, team notes kept out); `python3 -m unittest discover -s callcentre/tests` 9 OK; `wrangler deploy --dry-run` bundles the edge build; learn.mjs ran against a mock model.
+- Not tested live: real model, Notion API, Google Chat signature, Attendee in a real meeting, edge on Cloudflare.

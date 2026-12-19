@@ -1,3 +1,8 @@
+# Ryde-1-RSA
+
+**Call centre:** see [`callcentre/README.md`](callcentre/README.md): talking agents per client, one live board with
+human take-over across chat, voice, phone, Google Meet / Zoom and Google Chat, saved to Obsidian and Notion.
+
 # CLI agent and PixelBots handoff
 
 Use the [RS1-POC agent guide](https://github.com/TumeloRamaphosa/RS1-POC/blob/main/agents/README.md) for the existing Git handoff workflow. This README points Ryde-1-RSA participants to that shared task and result log.

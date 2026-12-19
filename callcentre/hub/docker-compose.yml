@@ -1,0 +1,23 @@
+# Studex call-centre hub. Runs on the Mac mini (pilot), openopc, studex-coffee or any Linux box.
+services:
+  hub:
+    build: .
+    restart: unless-stopped
+    env_file: .env            # copy .env.example to .env and fill it on the host. Never commit .env.
+    environment:
+      DATA_DIR: /data
+      VAULT_DIR: /vault
+      ARCHIVE_DIR: /conversations
+    ports: ["127.0.0.1:4700:4700"]   # only the tunnel or the tailnet reaches it
+    volumes:
+      - hub-data:/data                              # clients + live conversations
+      - ${VAULT_PATH:-./vault}:/vault               # sales vault; the script designer writes 05-Clients/ here
+      - ${ARCHIVE_PATH:-./conversations}:/conversations   # conversation notes for Obsidian
+  tunnel:                     # optional: Cloudflare Tunnel, gives a public hostname with no open ports
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment: [ "TUNNEL_TOKEN=${CF_TUNNEL_TOKEN}" ]
+    profiles: ["tunnel"]
+volumes:
+  hub-data:
