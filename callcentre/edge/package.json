@@ -1,0 +1,11 @@
+{
+  "name": "studex-call-centre-edge",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "vault": "node build-vault.mjs",
+    "dev": "node build-vault.mjs && wrangler dev",
+    "deploy": "node build-vault.mjs && wrangler deploy"
+  },
+  "devDependencies": { "wrangler": "^4" }
+}

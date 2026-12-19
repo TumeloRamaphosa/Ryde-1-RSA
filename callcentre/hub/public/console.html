@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studex Ops Floor · live agent chats</title>
+<link rel="stylesheet" href="/chat.css"><link rel="stylesheet" href="/console.css">
+</head><body>
+<section id="login" class="gate">
+  <div class="mono big">S</div><h1>Ops Floor</h1><p>Team only. Watch every client agent live and step in.</p>
+  <form id="loginForm"><input id="who" placeholder="Your name" required maxlength="30"><input id="key" type="password" placeholder="Team key" required><button>Enter</button></form>
+  <p id="loginErr" class="err" hidden>Wrong key.</p>
+</section>
+
+<div id="app" class="app" hidden>
+  <aside>
+    <div class="bar"><b>Live chats</b><span id="live" class="dot" title="live"></span><button id="tabClients" class="ghost">Clients</button><button id="tabScripts" class="ghost">Scripts</button><button id="tabMeet" class="ghost">Meeting</button><a href="/floor" class="ghost floorlink">Floor</a></div>
+    <input id="filter" placeholder="Filter by client or visitor">
+    <div id="list" class="list"></div>
+  </aside>
+  <main id="pane">
+    <div id="empty" class="emptyState"><h2>Pick a chat</h2><p>New messages light up on the left. A pulsing gold dot means someone asked for a person.</p></div>
+    <div id="view" hidden>
+      <div class="vhead"><div><b id="vTitle"></b><small id="vSub"></small></div>
+        <span id="vMode" class="pill"></span>
+        <button id="takeover">Take over</button><button id="handback" class="ghost" hidden>Hand back to agent</button></div>
+      <div class="outcome"><span>Deal:</span><button data-o="won" class="ghost">Won</button><button data-o="follow-up" class="ghost">Follow up</button><button data-o="lost" class="ghost">Lost</button><button data-o="open" class="ghost">Open</button><input id="vNext" placeholder="Next step (saved to Obsidian and Notion)" maxlength="300"><small id="vSum"></small></div>
+      <div id="vlog" class="log"></div>
+      <div id="vtyping" class="typing" hidden>agent is thinking<span>.</span><span>.</span><span>.</span></div>
+      <form id="reply" class="say"><select id="as"><option value="say">Reply as me</option><option value="whisper">Team note (client can't see)</option></select><input id="rtext" placeholder="Type to join the chat" maxlength="1000"><button>Send</button></form>
+    </div>
+    <div id="scripts" hidden>
+      <div class="vhead"><b>Client scripts</b><select id="sSlug"></select><button id="sPreview" class="ghost">Preview as client</button><button id="sVoice" class="ghost">Voice link</button><button class="ghost back">Back to chats</button></div>
+      <p class="hint">What this client's agent sells and talks about. Saved as the client card in the Obsidian vault, and the agent uses it from the next message.</p>
+      <form id="scriptForm" class="grid script">
+        <label>Contact name<input id="s_name"></label><label>Company<input id="s_company"></label><label>Agent name<input id="s_agent"></label><label>Voice<input id="s_voice" placeholder="e.g. en-ZA female, or an ElevenLabs voice id"></label>
+        <label class="wide">Opening line<input id="s_greeting" placeholder="Hi Suleiman, I'm the Studex guide..."></label>
+        <label class="wide">Goal of every conversation<input id="s_goal" placeholder="Book a 5-day trial"></label>
+        <label class="wide">What to sell them<input id="s_sell" placeholder="Team plan $299/month, 5-day trial, setup waived if they sign in the trial"></label>
+        <label class="wide">Topics the agent may talk about<input id="s_topics" placeholder="FX ops, partner onboarding, reporting"></label>
+        <label class="wide">Never talk about<input id="s_avoid" placeholder="Other clients, discounts over 10%, internal costs"></label>
+        <label class="wide">Bring in a person when<input id="s_handoff" placeholder="They ask about contracts, or say yes to the trial"></label>
+        <label class="wide">Channels on<input id="s_channels" placeholder="chat, voice, phone, meeting, gchat"></label>
+        <label class="wide">Notes for the agent (client card body, Markdown)<textarea id="s_body" rows="9"></textarea></label>
+        <button>Save script</button><span id="sOut" class="hint"></span>
+      </form>
+    </div>
+    <div id="meet" hidden>
+      <div class="vhead"><b>Send an agent to a meeting</b><button class="ghost back">Back to chats</button></div>
+      <p class="hint">Paste a Google Meet, Zoom or Teams link. The agent joins as a participant, talks with the client's script, and shows up here live so you can take over.</p>
+      <form id="meetForm" class="grid"><select id="mSlug"></select><input id="mUrl" placeholder="https://meet.google.com/abc-defg-hij" required><input id="mBot" placeholder="Bot name (optional)"><button>Send agent</button></form>
+      <div id="mOut" class="card" hidden></div>
+    </div>
+    <div id="clients" hidden>
+      <div class="vhead"><b>Client accounts</b><button id="backChats" class="ghost">Back to chats</button></div>
+      <form id="newClient" class="grid"><input id="nSlug" placeholder="slug (e.g. muda)" pattern="[a-z0-9][a-z0-9-]{1,40}" required><input id="nName" placeholder="Contact name"><input id="nCo" placeholder="Company"><input id="nAgent" placeholder="Agent name (e.g. Hermes)"><button>Create account</button></form>
+      <div id="newOut" class="card" hidden></div>
+      <div id="clist"></div>
+      <p class="hint">Persona notes loaded from the sales vault: <span id="vaultFiles"></span></p>
+    </div>
+  </main>
+</div>
+<script src="/live.js"></script><script src="/console.js"></script>
+</body></html>

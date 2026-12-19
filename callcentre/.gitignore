@@ -1,0 +1,15 @@
+# never commit Google client JSON or local data
+*client_secret*.json
+google_client*.json
+session.key
+data/
+__pycache__/
+*.env
+.env
+.env.*
+!.env.example
+*.token
+node_modules/
+edge/src/vault.json
+.wrangler/
+dist/

@@ -1,0 +1,11 @@
+{
+  "name": "studex-call-centre-hub",
+  "private": true,
+  "description": "Per-client talking agents, one live board for chat, voice, phone, meetings and Google Chat, human take-over, Obsidian + Notion archive",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/smoke.mjs",
+    "add-client": "node server.js add-client"
+  }
+}

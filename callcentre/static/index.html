@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Call centre command centre</title><link rel="stylesheet" href="/static/app.css"></head><body>
+<header><h1>Call centre command centre</h1><span class="who" id="who"></span><a href="/call" target="_blank">Caller line</a><a href="/auth/logout">Sign out</a></header>
+<div class="grid">
+  <div class="list"><div class="agents" id="agents"></div><div id="calls"><div class="empty">No calls yet. Open the caller line to place a test call.</div></div></div>
+  <div class="detail">
+    <div class="controls" id="controls" hidden>
+      <strong id="title"></strong>
+      <label>Agent <select id="agent"><option value="hermes">Hermes (Gareth)</option><option value="openclaw">OpenClaw</option></select></label>
+      <button id="takeover">Take over</button>
+      <button class="danger" id="end">End call</button>
+    </div>
+    <div class="transcript" id="transcript"><div class="empty">Pick a call on the left.</div></div>
+    <form class="composer" id="composer" hidden><input id="say" placeholder="Speak to the caller as a person (take over first)" maxlength="1000" autocomplete="off"><button class="primary">Send</button></form>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let sel = null, call = null;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const t = ts => new Date(ts * 1000).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+async function api(path, body) {
+  const r = await fetch(path, body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {});
+  if (r.status === 401) { location.href = '/'; throw new Error('signed out'); }
+  return r.json();
+}
+async function loadMe() { const d = await api('/api/me'); $('who').textContent = d.user ? d.user.email : ''; }
+async function loadAgents() {
+  const d = await api('/api/agents');
+  $('agents').innerHTML = d.agents.map(a => `<span>${a.installed ? '●' : '○'} ${esc(a.label)} <span class="pill">${esc(a.detail)}</span></span>`).join('');
+}
+async function loadCalls() {
+  const d = await api('/api/calls');
+  if (!d.calls.length) return;
+  $('calls').innerHTML = d.calls.map(c => `<div class="item ${c.id === sel ? 'sel' : ''}" data-id="${c.id}">
+    <strong>${esc(c.caller)}</strong><span class="pill ${c.status === 'live' ? 'live' : ''}">${c.status}</span>
+    <span class="pill">${c.channel === "phone" ? "phone" : "web"}</span><span class="pill ${c.mode === 'human' ? 'human' : ''}">${c.mode === 'human' ? 'operator' : esc(c.agent)}</span>
+    <small>${t(c.started)} · ${c.turns} turns · ${esc(c.last)}</small></div>`).join('');
+  document.querySelectorAll('.item').forEach(el => el.onclick = () => { sel = el.dataset.id; loadCall(); loadCalls(); });
+}
+async function loadCall() {
+  if (!sel) return;
+  call = await api('/api/calls/' + sel);
+  $('controls').hidden = false; $('composer').hidden = call.status !== 'live';
+  $('title').textContent = call.caller;
+  $('agent').value = call.agent;
+  $('takeover').textContent = call.mode === 'human' ? 'Hand back to AI' : 'Take over';
+  $('end').disabled = call.status !== 'live';
+  const box = $('transcript'), atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  box.innerHTML = call.turns.map(x => `<div class="turn ${x.who}"><div class="meta">${x.who === 'agent' ? esc(x.agent || 'agent') : x.who === 'operator' ? 'you (' + esc(x.by || 'operator') + ')' : x.who} · ${t(x.at)}</div>${esc(x.text)}</div>`).join('');
+  if (atBottom) box.scrollTop = box.scrollHeight;
+}
+$('agent').onchange = async () => { await api(`/api/calls/${sel}/agent`, {agent: $('agent').value}); loadCall(); };
+$('takeover').onclick = async () => { await api(`/api/calls/${sel}/mode`, {mode: call.mode === 'human' ? 'ai' : 'human'}); loadCall(); loadCalls(); };
+$('end').onclick = async () => { if (confirm('End this call?')) { await api(`/api/calls/${sel}/end`, {}); loadCall(); loadCalls(); } };
+$('composer').onsubmit = async e => {
+  e.preventDefault(); const text = $('say').value.trim(); if (!text) return;
+  if (call.mode !== 'human') await api(`/api/calls/${sel}/mode`, {mode: 'human'});
+  await api(`/api/calls/${sel}/reply`, {text}); $('say').value = ''; loadCall(); loadCalls();
+};
+loadMe(); loadAgents(); loadCalls();
+setInterval(() => { loadCalls(); loadCall(); }, 2000);
+</script>
+</body></html>

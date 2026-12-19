@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Copy to ~/Library/LaunchAgents/, replace REPO with the checkout path, then: launchctl load ~/Library/LaunchAgents/com.studex.callcentre-hub.plist -->
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.studex.callcentre-hub</string>
+  <key>ProgramArguments</key><array><string>/bin/sh</string><string>REPO/callcentre/deploy/mac/run-hub.sh</string></array>
+  <key>KeepAlive</key><true/><key>RunAtLoad</key><true/>
+  <key>StandardOutPath</key><string>/tmp/callcentre-hub.log</string><key>StandardErrorPath</key><string>/tmp/callcentre-hub.log</string>
+</dict></plist>

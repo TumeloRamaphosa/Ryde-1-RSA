@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your Studex agent</title>
+<link rel="stylesheet" href="/chat.css">
+</head><body>
+<main class="shell">
+  <header><div class="mono">S</div><div><b id="agent">Studex Agent</b><small id="for">Private channel</small></div><span id="mode" class="pill">agent</span></header>
+
+  <section id="gate" class="gate" hidden>
+    <h1>Your private agent</h1>
+    <p>Enter the access code Studex gave your team.</p>
+    <form id="gateForm"><input id="code" autocomplete="one-time-code" placeholder="XXXX-XXXX" maxlength="9" required><button>Enter</button></form>
+    <p id="gateErr" class="err" hidden>That code didn't work. Check it with the person who sent you this link.</p>
+  </section>
+
+  <section id="chat" hidden>
+    <div id="log" class="log" aria-live="polite"></div>
+    <div id="typing" class="typing" hidden>thinking<span>.</span><span>.</span><span>.</span></div>
+    <form id="say" class="say">
+      <button type="button" id="mic" class="ico" title="Talk" aria-label="Talk">🎙</button>
+      <input id="text" placeholder="Ask your agent anything" autocomplete="off" maxlength="1000">
+      <button id="send">Send</button>
+    </form>
+    <label class="voice"><input type="checkbox" id="speak" checked> Read replies aloud</label>
+  </section>
+  <footer>Private to your company. A person from Studex can join this chat at any time.</footer>
+</main>
+<script src="/live.js"></script><script src="/chat.js"></script>
+</body></html>
