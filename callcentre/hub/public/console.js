@@ -54,6 +54,9 @@ async function boot() {
   $('login').hidden = true; $('app').hidden = false;
   const j = await api('/api/t/convos'); j.convos.forEach(c => convos.set(c.id, c)); renderList(); stream();
   setInterval(renderList, 30000);
+  // deep links from the Dark Factory floor: #convo=<id>, #scripts, #meeting
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('convo')) openConvo(h.get('convo')); else if (location.hash === '#scripts') $('tabScripts').click(); else if (location.hash === '#meeting') $('tabMeet').click();
 }
 $('loginForm').onsubmit = async e => {
   e.preventDefault(); $('loginErr').hidden = true;

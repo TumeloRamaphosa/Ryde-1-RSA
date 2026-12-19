@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Dark Factory · live call centre floor</title>
+<link rel="stylesheet" href="/floor.css">
+</head><body>
+<header>
+  <h1>THE DARK FACTORY</h1>
+  <p id="sub" class="sub">CONNECTING TO THE FLOOR...</p>
+  <div class="counters">
+    <div><b id="cLive">0</b><span>ON THE FLOOR</span></div>
+    <div class="red"><b id="cNeed">0</b><span>BLOCKED ON YOU</span></div>
+    <div class="gold"><b id="cHuman">0</b><span>HUMAN IN CONTROL</span></div>
+    <div class="green"><b id="cWon">0</b><span>WON TODAY</span></div>
+    <div><b id="cFollow">0</b><span>FOLLOW-UPS</span></div>
+  </div>
+  <nav><a href="/console">OPS FLOOR</a><a href="/console#scripts">SCRIPTS</a><a href="/console#meeting">SEND TO MEETING</a></nav>
+</header>
+<main>
+  <canvas id="floor" width="960" height="560" aria-label="Live floor: one worker per conversation"></canvas>
+  <p class="legend">TAP A WORKER TO OPEN THEIR CONVERSATION · DOT: <i class="g">WORKING</i> <i class="s">IDLE</i> <i class="r">BLOCKED ON YOU</i> <i class="y">HUMAN</i></p>
+  <div id="ticker" class="ticker"></div>
+</main>
+<section id="gate" class="gate" hidden><p>TEAM ONLY.</p><a href="/console">SIGN IN ON THE OPS FLOOR FIRST</a></section>
+<script src="/live.js"></script><script src="/floor.js"></script>
+</body></html>

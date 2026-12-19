@@ -1,0 +1,21 @@
+:root{--bg:#0b0906;--panel:#15110a;--line:#5a4318;--amber:#e8a63a;--amber2:#ffd27a;--teal:#3fb6a8;--red:#e0574a;--green:#6fd36a;--ink:#f0e6d2;--mute:#8f8065}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 "JetBrains Mono","IBM Plex Mono",ui-monospace,Menlo,monospace;letter-spacing:.06em}
+header{max-width:980px;margin:0 auto;padding:18px 12px 8px}
+h1{margin:0;color:var(--amber);font-size:26px;letter-spacing:.18em;text-shadow:0 0 12px #e8a63a55}
+.sub{display:inline-block;margin:8px 0;border:1px solid var(--line);padding:4px 10px;color:var(--mute)}
+.sub.live{color:var(--green);border-color:#2f5a2b}
+.counters{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.counters div{border:1px solid var(--line);padding:6px 10px;min-width:118px;background:var(--panel)}
+.counters b{display:block;font-size:20px;color:var(--amber2)}.counters span{color:var(--mute);font-size:11px}
+.counters .red b{color:var(--red)}.counters .gold b{color:var(--amber)}.counters .green b{color:var(--green)}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+nav a{color:var(--amber);border:1px solid var(--amber);padding:5px 10px;text-decoration:none}nav a:hover{background:#e8a63a22}
+main{max-width:980px;margin:0 auto;padding:0 12px 24px}
+canvas{width:100%;height:auto;image-rendering:pixelated;border:1px solid var(--line);background:#0e0b07;cursor:pointer;display:block}
+.legend{color:var(--mute);font-size:11px}.legend i{font-style:normal;margin-left:6px}
+.legend .g{color:var(--green)}.legend .s{color:var(--mute)}.legend .r{color:var(--red)}.legend .y{color:var(--amber)}
+.ticker{border-top:1px solid var(--line);padding-top:6px;color:var(--amber);min-height:80px}
+.ticker div{opacity:.9}.ticker div small{color:var(--mute);margin-right:8px}
+.gate[hidden]{display:none}
+.gate{position:fixed;inset:0;background:#0b0906ee;display:grid;place-content:center;text-align:center}
+.gate a{color:var(--amber)}

@@ -25,6 +25,9 @@ const BRIDGE_TOKEN = process.env.BRIDGE_TOKEN || '';   // phone bridge (VPS Twil
 const VOICE_TOKEN = process.env.VOICE_TOKEN || '';     // voice engines and meeting bots calling /v1/chat/completions
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
 const HOUSE = process.env.HOUSE_CLIENT || 'studex';    // client used when a call does not say which client it is for
+// Company brain (../brain): one folder per department, one file per job. Only these departments reach client agents.
+const BRAIN = path.resolve(process.env.BRAIN_DIR || path.join(__dirname, '..', 'brain'));
+const BRAIN_DEPTS = (process.env.BRAIN_DEPARTMENTS || 'sales,deals,customer').split(',').map(s => s.trim()).filter(d => d && !/finance|back-office/.test(d));
 const IDLE_MS = (+process.env.ARCHIVE_IDLE_MIN || 5) * 60e3;
 
 // ---------- clients (accounts) ----------
@@ -131,12 +134,16 @@ const clean = b => b.replace(/\[\[([^\]|]+)\|?([^\]]*)\]\]/g, (_, a, b2) => b2 |
 function vaultBrain() {
   if (Date.now() - vaultCache.at < 30000) return vaultCache;
   const notes = [];
-  for (const f of walk(VAULT).sort()) {
-    if (/client/i.test(path.dirname(path.relative(VAULT, f)))) continue; // client cards are private to their own agent
+  // Company brain: company/ always, plus the client-safe departments (one file per job). Finance and back office never.
+  const brainFiles = fs.existsSync(BRAIN) ? [...walk(path.join(BRAIN, 'company')), ...BRAIN_DEPTS.flatMap(d => walk(path.join(BRAIN, 'departments', d)))] : [];
+  for (const f of [...walk(VAULT).sort(), ...brainFiles.sort()]) {
+    const inBrain = f.startsWith(BRAIN + path.sep), root = inBrain ? BRAIN : VAULT;
+    if (!inBrain && /client/i.test(path.dirname(path.relative(VAULT, f)))) continue; // client cards are private to their own agent
+    if (/(^|[\\/])(finance|back-office|_templates)([\\/]|$)/.test(path.relative(root, f))) continue;
     const { meta, body } = front(fs.readFileSync(f, 'utf8'));
-    if (!/agent-brain/.test(meta.tags || '')) continue;
-    const name = path.basename(f, '.md'), text = `## ${name}\n${clean(body)}`;
-    notes.push({ name, rel: path.relative(VAULT, f), text, core: CORE.test(name), words: new Set(text.toLowerCase().match(/[a-z]{4,}/g) || []) });
+    if (!/agent-brain/.test(meta.tags || '') || /internal/.test(meta.tags || '')) continue;
+    const name = path.basename(f, '.md'), text = `## ${name}${meta.department ? ' (' + meta.department + ' job)' : ''}\n${clean(body)}`;
+    notes.push({ name, rel: (inBrain ? 'brain/' : '') + path.relative(root, f), text, core: CORE.test(name) || /^(offer|voice|customers)$/.test(name), words: new Set(text.toLowerCase().match(/[a-z]{4,}/g) || []) });
   }
   vaultCache = { at: Date.now(), notes, files: notes.map(n => n.rel) };
   return vaultCache;
@@ -373,7 +380,8 @@ http.createServer(async (req, res) => {
     if (p === '/health') return json(200, { ok: true, convos: convos.size, vault: vaultBrain().files.length, brain: hasBrain(), notion: !!process.env.NOTION_TOKEN, phone: BRIDGE_TOKEN.length >= 24, voice: VOICE_TOKEN.length >= 24, meetings: !!process.env.ATTENDEE_URL, gchat: !!process.env.GCHAT_AUDIENCE });
     if (p === '/' || p === '/console') return file(res, 'console.html');
     if (/^\/c\/[a-z0-9-]+\/?$/.test(p)) return file(res, 'chat.html');
-    if (/^\/(chat|console|voice|live)\.(js|css)$/.test(p)) return file(res, p.slice(1));
+    if (/^\/(chat|console|voice|live|floor)\.(js|css)$/.test(p)) return file(res, p.slice(1));
+    if (p === '/floor') return file(res, 'floor.html');
     if (/^\/voice\/[a-z0-9-]+\/?$/.test(p)) return file(res, 'voice.html');
 
     // ---- voice page (meeting bots, browser call): signed short-lived link, no access code needed ----
@@ -466,6 +474,16 @@ http.createServer(async (req, res) => {
     if (p.startsWith('/api/t/')) {
       const who = check(bearer, 'team'); if (!who) return json(401, { error: 'login' });
       if (p === '/api/t/stream') { sse(res); team.add(res); emit(res, 'hello', { who }); req.on('close', () => team.delete(res)); return; }
+      // Dark Factory floor feed: one worker per live conversation. StarNet or any other floor can poll this.
+      if (p === '/api/t/floor') {
+        const live = [...convos.values()].filter(c => !c.ended && Date.now() - c.updated < 6 * 3600e3).sort((a, b) => b.updated - a.updated).slice(0, 60);
+        const today = new Date().toISOString().slice(0, 10);
+        const workers = live.map(c => ({ id: c.id, client: c.client, visitor: c.visitor, room: c.channel || 'chat', agent: (getClient(c.client) || {}).agent || 'Agent',
+          state: c.needsHuman && c.mode !== 'human' ? 'blocked_on_you' : c.mode === 'human' ? 'human' : Date.now() - c.updated < 120e3 ? 'working' : 'idle', outcome: c.outcome || 'open', updated: c.updated }));
+        const all = [...convos.values()];
+        return json(200, { workers, counters: { live: workers.length, needYou: workers.filter(w => w.state === 'blocked_on_you').length, humans: workers.filter(w => w.state === 'human').length,
+          wonToday: all.filter(c => c.outcome === 'won' && new Date(c.updated).toISOString().slice(0, 10) === today).length, followUps: all.filter(c => c.outcome === 'follow-up').length } });
+      }
       if (p === '/api/t/convos') return json(200, { convos: [...convos.values()].sort((a, b) => b.updated - a.updated).slice(0, 300).map(summary) });
       if (p === '/api/t/convo') { const c = convos.get(u.searchParams.get('id')); return c ? json(200, c) : json(404, { error: 'none' }); }
       if (p === '/api/t/clients' && req.method === 'GET') return json(200, { clients: Object.values(loadClients()).map(({ codeHash, ...c }) => c), vault: vaultBrain().files });

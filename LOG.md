@@ -19,3 +19,8 @@ Newest at the bottom. Times are UTC.
 - Branch `agent/claude/call-centre` (on top of PR #5). Added `callcentre/hub/` (per-client rooms + Ops Floor, now also phone bridge, `/v1/chat/completions` for voice engines and meeting bots, voice page with barge-in, Google Chat app, Attendee meeting launcher, deal outcome, script designer writing client cards to the vault, Obsidian Markdown + Notion archive), `callcentre/edge/` (Cloudflare build, WebSocket feed, Secrets Store bindings), `callcentre/learn/learn.mjs` (nightly client memory + lessons), `callcentre/voice/`, `callcentre/meetings/`, `callcentre/deploy/mac/`, `callcentre/vault/sales-vault/`.
 - Verified: `node callcentre/hub/test/smoke.mjs` passes (chat, script, phone bridge + takeover, OpenAI endpoint plain + stream, voice link, outcome + archive, team notes kept out); `python3 -m unittest discover -s callcentre/tests` 9 OK; `wrangler deploy --dry-run` bundles the edge build; learn.mjs ran against a mock model.
 - Not tested live: real model, Notion API, Google Chat signature, Attendee in a real meeting, edge on Cloudflare.
+
+## 2026-12-19 07:25 · Claude (Phatu project) · company brain + Dark Factory floor
+- Added `callcentre/brain/` (company + departments + one file per job, `value-jobs.mjs` ranks by hours x cost). The hub now reads company notes and the sales, deals and customer jobs; finance and back office never load (`BRAIN_DEPARTMENTS`).
+- Added the Dark Factory floor `/floor` with `GET /api/t/floor`; Ops Floor deep links `#convo=`, `#scripts`, `#meeting`; fixed the Ops Floor sidebar layout.
+- Verified: smoke test now also checks the brain loading rules and the floor feed, all pass; screenshots of /floor and Scripts taken in headless Chrome.

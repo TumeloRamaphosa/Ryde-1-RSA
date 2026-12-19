@@ -87,6 +87,19 @@ try {
   assert.doesNotMatch(fs.readFileSync(path.join(archive, 'muda', files.find(f => f.includes(sent.j.convo))), 'utf8'), /margin is thin/);
   console.log('ok  outcome saved, conversation archived to Markdown, team notes kept out');
 
+  // company brain: client-safe departments load, finance never does
+  const cl = (await call('/api/t/clients', null, team)).j;
+  assert.ok(cl.vault.some(v => v.startsWith('brain/departments/sales/')), 'sales jobs load');
+  assert.ok(cl.vault.some(v => v === 'brain/company/offer.md'), 'company notes load');
+  assert.ok(!cl.vault.some(v => /finance|back-office|_templates/.test(v)), 'finance and back office never load');
+  console.log('ok  company brain: sales, deals, customer jobs load; finance stays out');
+
+  // Dark Factory floor feed
+  const fl = (await call('/api/t/floor', null, team)).j;
+  assert.ok(fl.workers.length >= 2); assert.ok(fl.workers.every(w => ['working', 'idle', 'blocked_on_you', 'human'].includes(w.state)));
+  assert.equal(fl.counters.wonToday, 1); assert.equal((await call('/api/t/floor')).status, 401);
+  console.log('ok  Dark Factory floor feed');
+
   const h = (await call('/health')).j; assert.equal(h.phone, true); assert.equal(h.voice, true);
   console.log('ok  health');
   console.log('\nall smoke checks passed');

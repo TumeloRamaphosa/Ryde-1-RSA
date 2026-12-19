@@ -24,6 +24,8 @@ and lessons, so the agents get better at selling.
 | `learn/` | Nightly loop: per-client memory (`05-Clients/<slug>-memory.md`) and anonymous lessons from won/lost deals (`03-Agent-Playbook/lessons-learned.md`, draft until reviewed) | Built, needs a brain to run |
 | `voice/` | Voice engines (browser, Pipecat, Gemini 4 Live, ElevenLabs), Jarvis app (from new-one), talking guide (from PR #8) | See `voice/README.md` |
 | `meetings/` | Agents in Google Meet / Zoom / Teams: Attendee (default), joinly, Vexa, Recall.ai | See `meetings/README.md` |
+| `brain/` | Company brain: `company/` plus one folder per department and one `.md` per job (who does it, how often, steps, who signs off). Client agents read company + sales, deals, customer jobs; finance and back office never. `value-jobs.mjs` ranks jobs by hours x cost so you automate the top one first | Example jobs, fill with real ones |
+| `hub/public/floor.*` | The Dark Factory floor at `/floor`: the call centre as a pixel factory, one worker per live conversation in its channel room, red dot when someone is blocked on you, gold crown when a person has the line, deals filing into the Scribe Bay. Tap a worker to open the conversation. Feed: `GET /api/t/floor` (StarNet can poll it too) | Built, original art |
 | `deploy/mac/` | launchd for the hub (always on) and the learning loop (02:30 nightly) | Ready to install |
 
 ## Run the hub on the Mac mini (pilot)
