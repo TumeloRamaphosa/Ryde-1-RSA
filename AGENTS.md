@@ -5,7 +5,7 @@ claim work in `STATUS.md`, record results in `LOG.md`, and work on your own bran
 
 | Agent | Runs on | Owns |
 |---|---|---|
-| **Gareth** (Hermes, profile `gareth`) | Projects Mac mini | Client-facing pages in this repo, the call centre command centre (`callcentre/`), vault notes (client notes in Gareth-Phatu, internal notes in Gareth- Intenal) |
+| **Gareth** (Hermes, profile `gareth`) | Robuska's house | Client-facing pages in this repo, the call centre command centre (`callcentre/`), vault notes (client notes in the client vault, internal notes in Gareth- Intenal) |
 | **Kimi Claw** (OpenClaw) | VPS on the tailnet | The 24/7 backend: the Twilio phone bridge (`/opt/studex-voice`), httpSMS, payment checks |
 
 How the call centre joins up: the VPS phone bridge answers the phone line and sends each caller

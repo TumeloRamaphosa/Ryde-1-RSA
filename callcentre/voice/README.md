@@ -9,13 +9,13 @@ and is archived to Obsidian and Notion.
 |---|---|---|
 | Browser voice page `/voice/<client>` (Web Speech API in, speechSynthesis out, barge-in) | free | Built, in `hub/public/voice.*` |
 | Phone: VPS Twilio bridge -> `POST /api/bridge/turn` (same contract as `../server.py`) | Twilio minutes | Hub side built and tested; bridge needs `BRIDGE_TOKEN` + tailnet ACL |
-| **Pipecat** (open source, BSD-2): Silero VAD for barge-in, faster-whisper to listen, Kokoro or Piper to talk | free, runs on the Mac mini | Recommended next step, see below |
+| **Pipecat** (open source, BSD-2): Silero VAD for barge-in, faster-whisper to listen, Kokoro or Piper to talk | free, runs at Robuska's house | Recommended next step, see below |
 | **Gemini 4 Live** (Google's newest real-time speaking model, Live API, released 2 Dec 2026) | about $0.005/min in + $0.018/min out (~$0.023/min); check Google's pricing page first. Free tier lets Google use the data, so test only | Paid switch, not built |
 | ElevenLabs Agents with a custom LLM | per minute | Point "Custom LLM" at `<PUBLIC_URL>/v1/chat/completions` with `VOICE_TOKEN` |
 | Jarvis (`jarvis/`, from new-one): desktop/PWA voice app with the Ricky face, OpenAI Realtime | OpenAI Realtime per minute | Brought in as is; see `jarvis/README.md` |
 | Talking guide for the client page (`talking-guide/`, from the studex-talking-guide branch) | free + optional ElevenLabs | Preview only |
 
-## Pipecat on the Mac mini (open-source default)
+## Pipecat at Robuska's house (open-source default)
 ```
 pip install "pipecat-ai[silero,whisper,openai,kokoro]"
 ```

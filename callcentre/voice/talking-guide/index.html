@@ -193,7 +193,7 @@ const plans=[{n:"Starter",p:"$99",t:"",f:["One AI agent","Unlimited text chat","
 const steps=[["1. Onboarding","A short interview about how your business runs, then we connect your files and channels."],["2. Your space goes live","Your private web address, login and agents are switched on."],["3. First real task","Your agents handle real work, and you check the result."],["4. Daily rhythm","A morning brief, check-ins through the day and a weekly numbers report."],["5. Grow","Add agents, voice hours or systems when you're ready."]];
 const $=i=>document.getElementById(i);
 $('getlist').innerHTML=gets.map(([h,p],k)=>`<div class="card"><span class="n">${k+1}</span><h3>${h}</h3><p>${p}</p></div>`).join('');
-const FOR={muda:{name:'Suleiman',co:'MUDA'}};
+const FOR={};  // add client slugs here at deploy time, never in git
 const who=FOR[(new URLSearchParams(location.search).get('for')||'').toLowerCase()];
 if(who){window.STUDEX_FOR=who;const f=$('for');f.textContent='Prepared for '+who.name+' · '+who.co;f.hidden=false;document.title='Your AI agent team · Studex for '+who.co}
 $('bandTalk').addEventListener('click',()=>$('live').click());

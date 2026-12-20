@@ -1,5 +1,5 @@
 #!/bin/sh
-# Start the call-centre hub on the Mac mini. Keys live in ~/.studex/call-centre/hub.env (chmod 600), never in git.
+# Start the call-centre hub at Robuska's house. Keys live in ~/.studex/call-centre/hub.env (chmod 600), never in git.
 set -e
 ENV="$HOME/.studex/call-centre/hub.env"
 [ -f "$ENV" ] || { echo "missing $ENV (copy hub/.env.example there and fill it)"; exit 1; }

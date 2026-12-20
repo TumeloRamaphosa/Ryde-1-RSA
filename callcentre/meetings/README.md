@@ -5,7 +5,7 @@ Ops Floor like any other conversation, so you can take over (your typed reply is
 
 ## Default: Attendee (open source, Apache-2.0, self-hosted)
 Attendee runs one Django container plus Postgres and Redis (about 2-4 GB RAM), so put it on a Linux box,
-not the Mac mini: openopc once GCP billing is fixed, otherwise studex-coffee.
+not Robuska's house: openopc once GCP billing is fixed, otherwise studex-coffee.
 
 1. On the Linux box: `git clone https://github.com/attendee-labs/attendee && cd attendee`, then follow its
    "Self hosting" section (`docker compose up`). Create an API token in its dashboard.
