@@ -1,15 +1,15 @@
 # Studex Studio — access sheet
 
-Runs on the Mac mini (`projects-mac-mini`). Tailnet only — nothing here is public.
+Runs at Robuska's house. Tailnet only — nothing here is public.
 Turn Tailscale on, then open:
 
 | Tool | Tailnet link | On the Mac itself |
 |---|---|---|
-| Doop design canvas (MCP at `/mcp`) | https://projects-mac-mini.tailf7273b.ts.net:4300 | http://localhost:4301 (API :4400) |
-| OpenHiggsfield image/video studio | https://projects-mac-mini.tailf7273b.ts.net:4500 | http://127.0.0.1:4500 |
-| LiteLLM model gateway | https://projects-mac-mini.tailf7273b.ts.net:4010/health/liveliness | http://127.0.0.1:4010 |
-| Call centre | https://projects-mac-mini.tailf7273b.ts.net:8444 | http://127.0.0.1:8790 |
-| Voice-agent portal | https://projects-mac-mini.tailf7273b.ts.net | http://127.0.0.1:8100 |
+| Doop design canvas (MCP at `/mcp`) | https://<host>.ts.net:4300 | http://localhost:4301 (API :4400) |
+| OpenHiggsfield image/video studio | https://<host>.ts.net:4500 | http://127.0.0.1:4500 |
+| LiteLLM model gateway | https://<host>.ts.net:4010/health/liveliness | http://127.0.0.1:4010 |
+| Call centre | https://<host>.ts.net:8444 | http://127.0.0.1:8790 |
+| Voice-agent portal | https://<host>.ts.net | http://127.0.0.1:8100 |
 
 Port notes: 4000 belongs to NoMachine, 8443 to the Jitsi meeting room — hence 4010 and 8444.
 

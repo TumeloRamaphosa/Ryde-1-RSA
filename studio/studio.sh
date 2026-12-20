@@ -12,7 +12,7 @@ stop() {
   lsof -ti tcp:4500 -sTCP:LISTEN | xargs kill 2>/dev/null; pkill -f "$S/open-higgsfield"
 }
 status() {
-  for x in "LiteLLM http://127.0.0.1:4010/health/liveliness" "Doop https://projects-mac-mini.tailf7273b.ts.net:4300" "Doop-API http://127.0.0.1:4400/api/health" "OpenHiggsfield http://127.0.0.1:4500"; do
+  for x in "LiteLLM http://127.0.0.1:4010/health/liveliness" "Doop https://${STUDIO_TAILNET_HOST:?set STUDIO_TAILNET_HOST to the tailnet name}:4300" "Doop-API http://127.0.0.1:4400/api/health" "OpenHiggsfield http://127.0.0.1:4500"; do
     set -- $x; printf "%-15s %s  %s\n" $1 "$(curl -s -o /dev/null -w '%{http_code}' -m 5 $2)" $2; done
   df -h ~ | awk 'NR==2{print "disk free:",$4}'
 }
