@@ -32,7 +32,7 @@
       <p class="hint">What this client's agent sells and talks about. Saved as the client card in the Obsidian vault, and the agent uses it from the next message.</p>
       <form id="scriptForm" class="grid script">
         <label>Contact name<input id="s_name"></label><label>Company<input id="s_company"></label><label>Agent name<input id="s_agent"></label><label>Voice<input id="s_voice" placeholder="e.g. en-ZA female, or an ElevenLabs voice id"></label>
-        <label class="wide">Opening line<input id="s_greeting" placeholder="Hi Suleiman, I'm the Studex guide..."></label>
+        <label class="wide">Opening line<input id="s_greeting" placeholder="Hi there, I'm the Studex guide..."></label>
         <label class="wide">Goal of every conversation<input id="s_goal" placeholder="Book a 5-day trial"></label>
         <label class="wide">What to sell them<input id="s_sell" placeholder="Team plan $299/month, 5-day trial, setup waived if they sign in the trial"></label>
         <label class="wide">Topics the agent may talk about<input id="s_topics" placeholder="FX ops, partner onboarding, reporting"></label>
@@ -51,7 +51,7 @@
     </div>
     <div id="clients" hidden>
       <div class="vhead"><b>Client accounts</b><button id="backChats" class="ghost">Back to chats</button></div>
-      <form id="newClient" class="grid"><input id="nSlug" placeholder="slug (e.g. muda)" pattern="[a-z0-9][a-z0-9-]{1,40}" required><input id="nName" placeholder="Contact name"><input id="nCo" placeholder="Company"><input id="nAgent" placeholder="Agent name (e.g. Hermes)"><button>Create account</button></form>
+      <form id="newClient" class="grid"><input id="nSlug" placeholder="slug (e.g. demo-co)" pattern="[a-z0-9][a-z0-9-]{1,40}" required><input id="nName" placeholder="Contact name"><input id="nCo" placeholder="Company"><input id="nAgent" placeholder="Agent name (e.g. Hermes)"><button>Create account</button></form>
       <div id="newOut" class="card" hidden></div>
       <div id="clist"></div>
       <p class="hint">Persona notes loaded from the sales vault: <span id="vaultFiles"></span></p>

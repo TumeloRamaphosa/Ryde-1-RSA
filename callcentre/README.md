@@ -28,12 +28,12 @@ and lessons, so the agents get better at selling.
 | `hub/public/floor.*` | The Dark Factory floor at `/floor`: the call centre as a pixel factory, one worker per live conversation in its channel room, red dot when someone is blocked on you, gold crown when a person has the line, deals filing into the Scribe Bay. Tap a worker to open the conversation. Feed: `GET /api/t/floor` (StarNet can poll it too) | Built, original art |
 | `deploy/mac/` | launchd for the hub (always on) and the learning loop (02:30 nightly) | Ready to install |
 
-## Run the hub on the Mac mini (pilot)
+## Run the hub at Robuska's house (pilot)
 ```bash
 mkdir -p ~/.studex/call-centre && cp callcentre/hub/.env.example ~/.studex/call-centre/hub.env && chmod 600 ~/.studex/call-centre/hub.env
 # fill HUB_SECRET, TEAM_KEY, LITELLM_URL (Model House), VAULT_DIR, ARCHIVE_DIR (see below)
-cd callcentre/hub && node server.js add-client phatu "Phatu" "Phatu" "Phatu Agent"   # prints the access code once
-sh ../deploy/mac/run-hub.sh        # Ops Floor at http://127.0.0.1:4700 , client room at /c/phatu
+cd callcentre/hub && node server.js add-client demo "Guest" "Demo Co" "Studex Guide"   # prints the access code once
+sh ../deploy/mac/run-hub.sh        # Ops Floor at http://127.0.0.1:4700 , client room at /c/demo
 npm test                           # smoke test, no keys needed
 ```
 On the Mac set `VAULT_DIR` to the gareth-brain `10-Sales-Vault` folder and `ARCHIVE_DIR` to a client-facing
@@ -65,7 +65,7 @@ signature on every request. Replies from a teammate in take-over are only seen o
 for now (sending them straight away needs the Chat API with a service account).
 
 ## Keys
-Never in git or chat. Mac mini: `~/.studex/call-centre/hub.env` (chmod 600) or Keychain. Cloudflare: `wrangler
+Never in git or chat. Robuska's house: `~/.studex/call-centre/hub.env` (chmod 600) or Keychain. Cloudflare: `wrangler
 secret put NAME` or the Secrets Store (bindings in `edge/wrangler.jsonc`, names only).
 
 ## Free and paid options
@@ -93,7 +93,7 @@ switch the answering agent or take the call over as a person.
 - **Supervisor:** `/` needs Google sign-in; only emails in `CALLCENTRE_ALLOWED_EMAILS`
   (default `agentcyberpunk7@gmail.com`) get in.
 
-## Run on the Mac mini
+## Run at Robuska's house
 
 ```bash
 cd callcentre

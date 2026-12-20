@@ -3,8 +3,8 @@
 | Piece | From |
 |---|---|
 | `server.py`, `static/`, `tests/` | this repo, branch `feat/callcentre-command-centre` (PR #5) |
-| `hub/` | Phatu project files `agent-hub/node-docker/` (per-client agents + Ops Floor), extended here with phone, voice, meetings, Google Chat, scripts, archive |
-| `edge/` | Phatu project files `agent-hub/src/worker.js` (Cloudflare Worker + Durable Object) |
+| `hub/` | Agent hub project files `agent-hub/node-docker/` (per-client agents + Ops Floor), extended here with phone, voice, meetings, Google Chat, scripts, archive |
+| `edge/` | Agent hub project files `agent-hub/src/worker.js` (Cloudflare Worker + Durable Object) |
 | `vault/sales-vault/` | gareth-brain PR 1 `10-Sales-Vault` (client-facing only) |
 | `voice/talking-guide/` | this repo, branch `studex-talking-guide` (PR #8) |
 | `voice/jarvis/` | new-one, branch `cursor/jarvis-web-pwa-dd86` (`jarvis/`) |

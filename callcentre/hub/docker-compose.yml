@@ -1,4 +1,4 @@
-# Studex call-centre hub. Runs on the Mac mini (pilot), openopc, studex-coffee or any Linux box.
+# Studex call-centre hub. Runs at Robuska's house (pilot), openopc, studex-coffee or any Linux box.
 services:
   hub:
     build: .

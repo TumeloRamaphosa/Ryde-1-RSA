@@ -4,7 +4,7 @@ The talking agent that walks visitors through Studex AI agent teams: what they g
 
 | Path | What it is |
 |---|---|
-| `index.html` | The client page at `/agents/`. Dark Factory scroll fly-through, then offer, trial, plans, rollout. `?for=muda` personalises it (whitelist `FOR` map in the inline script). |
+| `index.html` | The client page at `/agents/`. Dark Factory scroll fly-through, then offer, trial, plans, rollout. `?for=<slug>` personalises it (whitelist `FOR` map in the inline script). |
 | `guide.js` | The guide, served at `/agents/guide.js`. Spoken tour plus live chat. Voice in and out runs in the visitor's browser (Web Speech API, free). Prefers an African English female voice where the device has one. Built-in answers (`FAQ`) cover plans, trial, StudBot, StartMech, Global Markets and more, so it talks even with no model. |
 | `api/guide.js` | Vercel function `/api/guide`. Uses Ollama Cloud when `OLLAMA_API_KEY` is set as a Vercel env var; otherwise tries Vercel AI Gateway via OIDC (needs a card on the account). If both fail, the browser falls back to the built-in answers. |
 | `home/index.html` | The studex-group.com home page with the guide dock added. Deploys as `/index.html`. |
