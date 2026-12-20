@@ -1,17 +1,20 @@
-:root{--bg:#0b0906;--panel:#15110a;--line:#5a4318;--amber:#e8a63a;--amber2:#ffd27a;--teal:#3fb6a8;--red:#e0574a;--green:#6fd36a;--ink:#f0e6d2;--mute:#8f8065}
+:root{--bg:#070605;--panel:#15110b;--line:#3d3324;--amber:#d4a72c;--amber2:#f0c75a;--teal:#3fb6a8;--red:#ff4a3a;--green:#6fd36a;--ink:#f6eedd;--mute:#a8946c}
+/* mech brand kit look (same tokens as studex-group.com/mech-kit/mech.css) */
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 "JetBrains Mono","IBM Plex Mono",ui-monospace,Menlo,monospace;letter-spacing:.06em}
 header{max-width:980px;margin:0 auto;padding:18px 12px 8px}
-h1{margin:0;color:var(--amber);font-size:26px;letter-spacing:.18em;text-shadow:0 0 12px #e8a63a55}
+h1{margin:0;color:var(--amber);font:900 clamp(28px,5vw,44px)/1 "Archivo",system-ui,sans-serif;letter-spacing:.08em;text-shadow:0 0 18px #d4a72c55}
+h1 small{display:block;margin-bottom:6px;font:700 12px "JetBrains Mono",monospace;letter-spacing:.22em;color:var(--red)}
+.hazard{height:8px;margin:10px 0 4px;background:repeating-linear-gradient(135deg,#d4a72c 0 12px,#120d03 12px 24px);opacity:.8}
 .sub{display:inline-block;margin:8px 0;border:1px solid var(--line);padding:4px 10px;color:var(--mute)}
 .sub.live{color:var(--green);border-color:#2f5a2b}
 .counters{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
 .counters div{border:1px solid var(--line);padding:6px 10px;min-width:118px;background:var(--panel)}
 .counters b{display:block;font-size:20px;color:var(--amber2)}.counters span{color:var(--mute);font-size:11px}
 .counters .red b{color:var(--red)}.counters .gold b{color:var(--amber)}.counters .green b{color:var(--green)}
-nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-nav a{color:var(--amber);border:1px solid var(--amber);padding:5px 10px;text-decoration:none}nav a:hover{background:#e8a63a22}
+header nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+header nav a{color:var(--amber);border:1px solid var(--amber);padding:5px 10px;text-decoration:none}header nav a:hover{background:#e8a63a22}
 main{max-width:980px;margin:0 auto;padding:0 12px 24px}
-canvas{width:100%;height:auto;image-rendering:pixelated;border:1px solid var(--line);background:#0e0b07;cursor:pointer;display:block}
+canvas{width:100%;height:auto;image-rendering:pixelated;border:1px solid var(--amber);box-shadow:0 0 0 4px var(--bg),0 0 0 5px #d4a72c55;background:#0e0b07;cursor:pointer;display:block}
 .legend{color:var(--mute);font-size:11px}.legend i{font-style:normal;margin-left:6px}
 .legend .g{color:var(--green)}.legend .s{color:var(--mute)}.legend .r{color:var(--red)}.legend .y{color:var(--amber)}
 .ticker{border-top:1px solid var(--line);padding-top:6px;color:var(--amber);min-height:80px}

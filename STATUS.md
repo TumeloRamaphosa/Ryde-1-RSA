@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | Gareth (Claude on the Mac mini) | feat/callcentre-command-centre | Call centre command centre v1 | In review | 2026-12-17 16:55 |
 | Claude (Phatu project) | agent/claude/call-centre | Call centre: one board for chat, voice, phone, meetings, Google Chat; scripts; Obsidian + Notion archive; learning loop | Draft PR, smoke test passes | 2026-12-19 07:15 |
+| Claude (Phatu project) | agent/claude/mech-brand | Dark Factory floor in the Studex mech look + public demo mode (shared menu from studex-group.com/mech-kit) | Draft PR | 2026-12-20 19:35 |
 | Kimi Claw | (VPS) | Point the VPS phone bridge at `/api/bridge/turn` | Bridge patched; waiting on token + tailnet ACL to :8444 | 2026-12-17 18:05 |
 | Claude (Mac mini, Phatu) | claude/studio-access (PR #7) | Studex Studio: Doop, OpenHiggsfield, LiteLLM gateway, integrations | Live on tailnet; see studio/README.md | 2026-12-17 18:05 |
 

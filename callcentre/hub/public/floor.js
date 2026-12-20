@@ -3,7 +3,9 @@
 (() => {
 const $ = i => document.getElementById(i);
 const tok = sessionStorage.getItem('hub:team');
-if (!tok) { $('gate').hidden = false; return; }
+// Demo mode: the public website shows the same floor with made-up traffic (no names, no data, no login).
+const DEMO = !!window.FLOOR_DEMO || new URLSearchParams(location.search).has('demo');
+if (!tok && !DEMO) { $('gate').hidden = false; return; }
 const cv = $('floor'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
 const ROOMS = [
   { id: 'chat', label: 'CHAT DESK', x: 20, y: 20, w: 300, h: 240, c: '#e8a63a' },
@@ -18,7 +20,28 @@ let workers = [], hit = [], t = 0;
 const ticker = [];
 function tick(text) { ticker.unshift({ at: new Date(), text }); ticker.length = Math.min(ticker.length, 6); $('ticker').innerHTML = ''; for (const e of ticker) { const d = document.createElement('div'); const s = document.createElement('small'); s.textContent = '[' + e.at.toTimeString().slice(0, 5) + ']'; d.append(s, e.text); $('ticker').append(d); } }
 
+const FAKE_CLIENTS = ['COFFEE ROASTER', 'CAR DEALER', 'CLINIC', 'TRADE DESK', 'LOGISTICS', 'BAKERY', 'LAW FIRM', 'FARM SHOP'];
+const FAKE_ROOMS = ['chat', 'chat', 'voice', 'phone', 'gchat', 'meeting'];
+let demoN = 0;
+function demoWorker() { demoN++; return { id: 'demo' + demoN, client: FAKE_CLIENTS[Math.floor(Math.random() * FAKE_CLIENTS.length)], visitor: 'VISITOR ' + (100 + Math.floor(Math.random() * 900)),
+  room: FAKE_ROOMS[Math.floor(Math.random() * FAKE_ROOMS.length)], agent: 'Agent', state: Math.random() < .75 ? 'working' : 'idle', outcome: 'open', updated: Date.now() }; }
+function demoCount() {
+  $('cLive').textContent = workers.filter(w => w.outcome === 'open').length; $('cNeed').textContent = workers.filter(w => w.state === 'blocked_on_you').length;
+  $('cHuman').textContent = workers.filter(w => w.state === 'human').length; $('cWon').textContent = demoWon; $('cFollow').textContent = demoFollow;
+}
+let demoWon = 3, demoFollow = 5;
+function demoStep() {
+  const r = Math.random(), open = workers.filter(w => w.outcome === 'open');
+  if (open.length < 9 && r < .35) { const w = demoWorker(); workers.push(w); tick(w.client + ' · ' + w.visitor + ' → ' + w.room.toUpperCase()); }
+  else if (open.length && r < .5) { const w = open[Math.floor(Math.random() * open.length)]; w.state = 'blocked_on_you'; tick('BLOCKED ON YOU · ' + w.client + ' ASKED FOR A PERSON'); }
+  else if (open.length && r < .62) { const w = open.find(w => w.state === 'blocked_on_you') || open[0]; w.state = 'human'; tick('A PERSON TOOK THE LINE · ' + w.client); }
+  else if (open.length > 3 && r < .8) { const w = open[Math.floor(Math.random() * open.length)]; const won = Math.random() < .5; w.outcome = won ? 'won' : 'follow-up'; won ? demoWon++ : demoFollow++; tick(w.client + ' · ' + (won ? 'WON' : 'FOLLOW-UP') + ' → SCRIBE BAY'); }
+  else if (open.length) { const w = open[Math.floor(Math.random() * open.length)]; w.state = w.state === 'working' ? 'idle' : 'working'; }
+  workers = workers.filter(w => w.outcome === 'open').concat(workers.filter(w => w.outcome !== 'open').slice(-6));
+  demoCount();
+}
 async function load() {
+  if (DEMO && !tok) { if (!workers.length) { for (let i = 0; i < 7; i++) workers.push(demoWorker()); demoCount(); } return; }
   const r = await fetch('/api/t/floor', { headers: { Authorization: 'Bearer ' + tok } });
   if (r.status === 401) { sessionStorage.removeItem('hub:team'); $('gate').hidden = false; return; }
   const j = await r.json(); workers = j.workers;
@@ -38,10 +61,11 @@ function desk(x, y) { const P = (dx, dy, w, h, c) => px(x + dx * S, y + dy * S, 
 function worker(w, x, y) {
   const bob = w.state === 'working' ? Math.round(Math.sin(t / 6 + x) * 1.2) : 0;
   const P = (dx, dy, ww, hh, c) => px(x + dx * S, y + (dy + bob) * S, ww * S, hh * S, c);
-  P(-4, -6, 8, 3, w.state === 'human' ? '#ffd27a' : '#e8a63a');                  // hard hat (gold when a person has the line)
-  P(-3, -3, 6, 5, '#c98b5a');                                                        // face
-  P(-2, -1, 1, 1, '#1a120a'); P(1, -1, 1, 1, '#1a120a');                             // eyes
-  P(-4, 2, 8, 7, w.state === 'human' ? '#7a5a1a' : '#4a3a7a');                      // body
+  // a small mech: gold helmet with a visor (red while an agent drives, warm white when a person has the line)
+  P(-4, -6, 8, 2, '#d4a72c'); P(-3, -7, 2, 1, '#f0c75a');                            // helmet crest
+  P(-4, -4, 8, 5, '#3a2c16'); P(-3, -3, 6, 2, w.state === 'human' ? '#fff4d0' : ((t >> 3) % 9 ? '#ff4a3a' : '#7a1a14')); // visor
+  P(-6, 2, 3, 3, '#d4a72c'); P(3, 2, 3, 3, '#d4a72c');                               // shoulder plates
+  P(-4, 2, 8, 7, w.state === 'human' ? '#8a6a1a' : '#5a1c16'); P(-1, 4, 2, 2, '#ff8a2a'); // armoured body + core
   if (w.state === 'human') { P(-4, -9, 2, 3, '#ffd27a'); P(-1, -10, 2, 4, '#ffd27a'); P(2, -9, 2, 3, '#ffd27a'); } // crown
   desk(x, y + 14);
   const pulse = w.state === 'blocked_on_you' ? (Math.sin(t / 4) > 0 ? 1 : .35) : 1;
@@ -69,10 +93,12 @@ function draw() {
 cv.addEventListener('click', e => {
   const b = cv.getBoundingClientRect(), x = (e.clientX - b.left) * cv.width / b.width, y = (e.clientY - b.top) * cv.height / b.height;
   const h = hit.find(h => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h);
-  if (h) location.href = '/console#convo=' + encodeURIComponent(h.id);
+  if (h && DEMO && !tok) tick('DEMO FLOOR · ON YOUR OWN STATION THIS OPENS THE LIVE CONVERSATION');
+  else if (h) location.href = '/console#convo=' + encodeURIComponent(h.id);
 });
 
-load().then(() => { draw(); tick('FLOOR ONLINE · ' + workers.length + ' ON THE FLOOR'); });
+load().then(() => { draw(); tick((DEMO && !tok ? 'DEMO FLOOR · ' : 'FLOOR ONLINE · ') + workers.length + ' ON THE FLOOR'); });
+if (DEMO && !tok) { $('sub').textContent = 'DEMO · MADE-UP TRAFFIC, REAL FLOOR'; $('sub').classList.add('live'); setInterval(demoStep, 2600); return; }
 setInterval(load, 15000);
 let pending = null; const soon = () => { clearTimeout(pending); pending = setTimeout(load, 400); };
 hubLive('/api/t', 'token=' + encodeURIComponent(tok), {
