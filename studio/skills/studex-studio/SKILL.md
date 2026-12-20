@@ -1,6 +1,6 @@
 ---
 name: studex-studio
-description: Run, check, stop or extend the Studex Studio on the Mac mini (LiteLLM gateway on 127.0.0.1:4010 with Ollama Cloud + Anthropic aliases, Doop design canvas on :4300, OpenHiggsfield image/video studio on :4500). Use when the founder says "studio", asks to start/stop/check the design studio, add a model alias, or wire an agent to Doop's MCP.
+description: Run, check, stop or extend the Studex Studio at Robuska's house (LiteLLM gateway on 127.0.0.1:4010 with Ollama Cloud + Anthropic aliases, Doop design canvas on :4300, OpenHiggsfield image/video studio on :4500). Use when the founder says "studio", asks to start/stop/check the design studio, add a model alias, or wire an agent to Doop's MCP.
 ---
 
 # Studex Studio
