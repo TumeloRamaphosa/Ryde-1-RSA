@@ -24,3 +24,8 @@ Newest at the bottom. Times are UTC.
 - Added `callcentre/brain/` (company + departments + one file per job, `value-jobs.mjs` ranks by hours x cost). The hub now reads company notes and the sales, deals and customer jobs; finance and back office never load (`BRAIN_DEPARTMENTS`).
 - Added the Dark Factory floor `/floor` with `GET /api/t/floor`; Ops Floor deep links `#convo=`, `#scripts`, `#meeting`; fixed the Ops Floor sidebar layout.
 - Verified: smoke test now also checks the brain loading rules and the floor feed, all pass; screenshots of /floor and Scripts taken in headless Chrome.
+
+## 2026-12-20 19:35 · Claude (Phatu project) · Dark Factory floor in the mech brand
+- Branch `agent/claude/mech-brand` (on top of `agent/claude/call-centre`). `/floor` now uses the Studex mech look (black, gold, red visors), draws each worker as a small mech, and loads the shared studex-group.com menu (`mech-kit/mech-nav.js`, deferred).
+- New demo mode (`window.FLOOR_DEMO` or `?demo`): made-up traffic with generic business types, no login, no data, no live feed. The public copy runs at studex-group.com/floor (preview only so far).
+- Verified: `node --check` on floor.js, `node callcentre/hub/test/smoke.mjs`, headless Chrome screenshots of the demo floor at 1280 and 390 px.
