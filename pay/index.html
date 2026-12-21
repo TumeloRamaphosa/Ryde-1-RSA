@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Ryde One | Secure checkout</title>
+<link rel="stylesheet" href="./styles.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<main>
+<nav><a href="../" aria-label="Return to Ryde One">RYDE<span> ONE</span></a><span class="tag">SOLANA PAY</span></nav>
+<section class="intro"><p class="eyebrow">AIRPORT & CHAUFFEUR SERVICES</p>
+<h1>Settle your<br>journey.</h1><p>Secure payment for your approved Ryde One service invoice.</p></section>
+<section class="card" aria-live="polite">
+<div class="status"><i></i><span id="state">Checking invoice…</span></div>
+<dl>
+<div><dt>Network</dt><dd>Solana mainnet</dd></div>
+<div><dt>Asset</dt><dd>USDT (SPL)</dd></div>
+<div><dt>Amount due</dt><dd id="amount">—</dd></div>
+<div><dt>Valid until</dt><dd id="expires">—</dd></div>
+</dl>
+<p id="detail">An authorized invoice link is required. No payment address is provided without verification.</p>
+<div class="wallet" id="wallet" hidden>
+<label><input id="agreement" type="checkbox"> I have reviewed the approved invoice and will use only USDT on Solana.</label>
+<a id="wallet-link" class="primary" role="button" aria-disabled="true" tabindex="-1">Open wallet</a>
+<button id="copy-uri" type="button" disabled>Copy Solana Pay link</button>
+<p class="small">Your wallet must support Solana Pay. Native SOL is for network fees only. Check the amount, mint and receiver in the wallet before approving.</p>
+</div>
+<div id="check-panel" hidden>
+<hr>
+<h2>Track your payment</h2>
+<label for="signature">Transaction signature (optional)</label>
+<input id="signature" type="text" autocomplete="off" spellcheck="false" maxlength="88" placeholder="Paste the Solana transaction signature">
+<button id="check" type="button">Check finalized receipt</button>
+<p class="small">If you already paid and verification is unavailable, do not pay a second time.</p>
+</div>
+<p id="receipt" class="small" hidden></p>
+</section>
+<footer>RYDE ONE · Never share recovery phrases or private keys.</footer>
+</main>
+</body>
+</html>
