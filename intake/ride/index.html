@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Ryde One airport and chauffeur journey — review prototype">
+  <meta name="referrer" content="no-referrer">
+  <title>Ryde One | Your journey</title>
+  <link rel="stylesheet" href="ride.css">
+  <script src="ride.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <a class="wordmark" href="./" aria-label="Ryde One home">
+      <span class="mark" aria-hidden="true">R<span>↗</span></span>
+      <span><strong>RYDE<span class="one">ONE</span></strong><small>STUDEX GROUP</small></span>
+    </a>
+    <nav aria-label="Ride navigation">
+      <a class="nav-active" href="#booking">Book</a><a href="#journey">Your journey</a><a href="#payment">Payment</a>
+    </nav>
+    <span class="demo-pill"><i></i> Review mode</span>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div><p class="eyebrow">AIRPORT &amp; CHAUFFEUR</p><h1>Every arrival.<br>Every departure<span>.</span></h1>
+      <p class="subtitle">One journey, from terminal to destination.</p></div>
+      <aside class="status-callout">
+        <span class="small-status">PROTOTYPE</span><b>No live dispatch</b>
+        <p>Explore a simulated ride and staff handoff. No real bookings, quotes or payments are created here.</p>
+      </aside>
+    </section>
+
+    <div class="layout">
+      <section class="panel book" id="booking" aria-labelledby="book-heading">
+        <header class="panel-heading"><div><p class="eyebrow">PLAN</p><h2 id="book-heading">Request a ride</h2></div><span class="panel-icon" aria-hidden="true">↗</span></header>
+        <form id="ride-form">
+          <fieldset class="types">
+            <legend class="sr-only">Journey type</legend>
+            <label><input type="radio" name="direction" value="arrival"><span><b>↓</b>Arrival</span></label>
+            <label><input type="radio" name="direction" value="departure" checked><span><b>↑</b>Departure</span></label>
+            <label><input type="radio" name="direction" value="city"><span><b>↔</b>City ride</span></label>
+          </fieldset>
+          <div class="route-fields">
+            <div class="route-indicators" aria-hidden="true"><i></i><span></span><b></b></div>
+            <div class="route-inputs">
+              <label for="pickup">Pickup location</label><select name="pickup" id="pickup" required></select>
+              <label for="destination">Drop-off location</label><select name="destination" id="destination" required></select>
+            </div>
+          </div>
+          <div class="split-fields">
+            <label for="service-date">Date<input id="service-date" name="date" type="date" required></label>
+            <label for="service-time">Pickup time (SAST)<input id="service-time" name="time" type="time" required value="10:00"></label>
+          </div>
+          <div class="split-fields">
+            <label for="passengers">Passengers<select id="passengers" name="passengers"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+            <label for="bags">Bags<select id="bags" name="bags"><option>0</option><option selected>1</option><option>2</option><option>3</option><option>4+</option></select></label>
+          </div>
+          <fieldset class="service-select">
+            <legend>Choose service</legend>
+            <label><input name="service" type="radio" value="chauffeur" checked><span class="service-glyph" aria-hidden="true">↔</span><span><strong>Chauffeur transfer</strong><small>Direct pickup and drop-off</small></span></label>
+            <label id="airport-assist-option"><input id="airport-assist" name="service" type="radio" value="meet-assist"><span class="service-glyph" aria-hidden="true">✳</span><span><strong>Airport meet &amp; assist</strong><small>Terminal coordination, where arranged</small></span></label>
+            <label id="both-option"><input id="both" name="service" type="radio" value="both"><span class="service-glyph" aria-hidden="true">◎</span><span><strong>Complete airport journey</strong><small>Chauffeur + airport assistance</small></span></label>
+          </fieldset>
+          <div class="quote-note"><span>Fare</span><strong>Awaiting approved quote</strong></div>
+          <button type="submit" class="primary">Create demo request <span aria-hidden="true">→</span></button>
+          <p class="form-footnote">This creates an example only in this tab. It does not contact the airport staff.</p>
+          <p id="form-error" class="error" role="alert" hidden></p>
+        </form>
+      </section>
+
+      <section class="right-column">
+        <section id="journey" class="panel trip" aria-labelledby="trip-heading">
+          <header class="panel-heading"><div><p class="eyebrow">TRACK</p><h2 id="trip-heading">Your journey</h2></div><span id="status-chip" class="status-chip">Not requested</span></header>
+          <div class="route-scene" role="img" aria-label="Schematic route preview, not a map or live location">
+            <div class="map-grid" aria-hidden="true"><div class="blocks b-one"></div><div class="blocks b-two"></div><div class="blocks b-three"></div><div class="blocks b-four"></div><div class="route-shape"><i></i><i></i><i></i></div><div class="map-pin start-pin">A</div><div class="map-pin end-pin">B</div></div>
+            <div class="scene-caption">SCHEMATIC ROUTE · NOT LIVE</div>
+          </div>
+          <div class="journey-summary">
+            <div class="route-minis"><span class="dot">A</span><div><small>Pickup</small><strong id="summary-pickup">Sandton hotel (example)</strong></div></div>
+            <div class="route-minis"><span class="dot end">B</span><div><small>Drop-off</small><strong id="summary-destination">OR Tambo departures (example)</strong></div></div>
+          </div>
+          <div class="trip-meta"><span id="trip-service">Chauffeur transfer</span><span id="trip-time">No booking yet</span></div>
+          <div class="timeline-head"><h3>Service progress</h3><small id="source-label">No staff update</small></div>
+          <ol class="timeline" id="timeline"></ol>
+          <p class="note" id="staff-update">A real dispatch update requires an authenticated staff service. This page does not track a driver's location.</p>
+          <div class="link-box">
+            <div><strong>Airport team</strong><small>Dispatch · meet &amp; assist · chauffeur</small></div>
+            <span aria-hidden="true" class="team-glyph">◎</span>
+          </div>
+          <div class="actions">
+            <button class="secondary" type="button" id="copy-request" disabled>Copy demo handoff</button>
+            <button class="tertiary" type="button" id="refresh-status">Refresh sample status</button>
+          </div>
+          <p class="result" id="action-result" aria-live="polite"></p>
+          <textarea id="handoff-text" rows="5" readonly hidden aria-label="Demo handoff text"></textarea>
+        </section>
+
+        <section class="panel payment" id="payment" aria-labelledby="pay-heading">
+          <header class="panel-heading"><div><p class="eyebrow">SETTLE</p><h2 id="pay-heading">Payment &amp; receipts</h2></div><span class="status-chip amber">Not verified</span></header>
+          <div class="payment-row"><p><small>Amount due</small><strong>Not issued</strong></p><span class="asset-icon" aria-hidden="true">≋</span></div>
+          <p class="note">When the team issues a verified invoice, review the payment intent through the separate Solana USDT checkout. Never send funds based on a demo ride.</p>
+          <button type="button" id="show-checkout" class="secondary checkout">Review checkout access <span>→</span></button>
+          <div class="checkout-instructions" id="checkout-instructions" hidden><p>No invoice reference or amount is sent by this page. Only continue to a checkout that has been approved and supplied by your Ryde team.</p><a href="../../pay/" rel="noreferrer" id="pay-link">Open checkout review gate →</a></div>
+        </section>
+      </section>
+    </div>
+    <footer><span>RYDE ONE / STUDEX GROUP</span><span>Staff workflow preview: <a href="../../airport-staff/">Airport dispatch</a></span></footer>
+  </main>
+</body>
+</html>

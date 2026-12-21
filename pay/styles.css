@@ -1,0 +1,26 @@
+:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,sans-serif;background:#0d1215;color:#edf1ef}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 90% 0%,#19352f 0%,transparent 45%),#0d1215}
+main{max-width:600px;padding:26px 20px;margin:auto}
+nav{display:flex;align-items:center;justify-content:space-between;padding:10px 0 28px}
+nav a{font-size:22px;font-weight:800;letter-spacing:-1px;color:#fff;text-decoration:none}
+nav a span,.eyebrow{color:#b9f1c9}.tag{font-size:11px;letter-spacing:1px;border:1px solid #3c5149;border-radius:100px;padding:7px 10px}
+.intro{margin:20px 0 28px}.eyebrow{font-size:11px;font-weight:700;letter-spacing:1.5px}
+h1{font-size:clamp(42px,9vw,68px);line-height:.98;letter-spacing:-3px;margin:13px 0}
+h2{font-size:18px}.intro p:last-child,#detail,footer{color:#b3bfb8;line-height:1.5}
+.card{border:1px solid #34443d;border-radius:23px;background:#161d20;padding:24px}
+.status{display:flex;gap:9px;align-items:center;font-size:13px;color:#ecd39c;font-weight:650}
+.status i{background:currentColor;border-radius:50%;width:8px;height:8px}
+dl{margin:23px 0}dl div{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid #303c36;align-items:center}
+dt{color:#aab6b0;font-size:14px}dd{margin:0;text-align:right;font-size:15px;font-weight:650}
+#amount{font-size:26px;letter-spacing:-1px;color:#b9f1c9}
+button,.primary{width:100%;padding:14px 10px;font:inherit;font-weight:700;border-radius:12px;cursor:pointer;display:block;text-align:center;margin:10px 0;text-decoration:none}
+button{background:#202b27;color:#dcf1e0;border:1px solid #405449}
+.primary{background:#b9f1c9;color:#0a2519;border:1px solid #b9f1c9}.primary[aria-disabled=true],button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #b9f1c9;outline-offset:3px}
+label{font-size:13px;line-height:1.45;display:block}.wallet label{display:flex;gap:10px;align-items:flex-start}
+input[type=text]{margin-top:8px;width:100%;padding:12px;background:#0c1414;border:1px solid #41524b;border-radius:10px;color:#fff;font:inherit}
+.small,footer{font-size:12px;line-height:1.55;color:#a7b7ae}hr{border:0;border-top:1px solid #34443d;margin:24px 0}
+#receipt{overflow-wrap:anywhere}footer{text-align:center;margin:20px 0}
+[hidden]{display:none!important}
+@media(max-width:360px){main{padding:16px 12px}.card{padding:18px}h1{letter-spacing:-2px}}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ryde One · Airport Desk</title>
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to dispatch board</a>
+<header class="topbar"><div class="identity"><span class="brand-mark">R</span><div><strong>RYDE ONE</strong><span>AIRPORT OPERATIONS</span></div></div><nav aria-label="Views"><a href="../intake/ride/">Passenger</a><a href="./" aria-current="page">Staff desk</a></nav></header>
+<main id="main">
+<section class="hero"><div><p class="overline">AIRPORT DESK / JNB</p><h1>Every journey,<br>accounted for.</h1><p>Dispatch airport escorts and chauffeurs, track handovers, and confirm service delivery.</p></div><div class="demo-pill">DEMO ONLY · SYNTHETIC TRIPS</div></section>
+<div class="mode-note"><strong>Training desk</strong> — Roles and status updates are simulated on this browser. No live flight, staff, customer, GPS or payment data. The passenger preview can read the designated synthetic journey on the same browser and origin.</div>
+<section class="toolbar" aria-label="Demo operator controls"><div><label for="role">Act as a demo role</label><select id="role"><option value="dispatch">Dispatch / supervisor</option><option value="escort">Airport escort</option><option value="driver">Chauffeur</option></select></div><button type="button" class="secondary" id="reset">Reset demo</button></section>
+<section class="metrics" aria-label="Demo operations overview">
+<div><span id="countOpen">0</span><small>Open trips</small></div><div><span id="countReady">0</span><small>Meet-ready</small></div><div><span id="countExceptions">0</span><small>Exceptions</small></div><div><span id="countComplete">0</span><small>Service confirmed</small></div>
+</section>
+<div class="workspace">
+<section class="queue"><div class="section-head"><h2>Dispatch queue</h2><label class="sr-only" for="filter">Filter journeys</label><select id="filter"><option value="all">All journeys</option><option value="arrival">Arrivals</option><option value="departure">Departures</option><option value="exception">Exceptions</option><option value="completed">Completed</option></select></div><div id="jobs" class="job-list" aria-label="Demo journeys"></div></section>
+<section class="desk" aria-labelledby="deskLabel">
+<div class="section-head"><div><p class="overline">SELECTED JOURNEY</p><h2 id="deskLabel">Journey details</h2></div><span id="status" class="status"></span></div>
+<div id="route"></div>
+<h3>Service milestones</h3><ol id="milestones" class="timeline"></ol>
+<div class="actions"><h3>Role actions</h3><p id="roleHint" class="muted"></p><div id="stageActions"></div><div id="exceptionActions"></div></div>
+<p class="outcome" id="notice" role="status" aria-live="polite"></p>
+<div class="evidence"><h3>Service evidence</h3><div id="proofs"></div><button id="export" class="primary" type="button" hidden>Download demo service confirmation</button><p>Airport service confirmation is separate from finance. Payment status is not verified here.</p></div>
+<h3>Activity log <span class="subtle">SAST</span></h3><ol id="audit" class="audit"></ol>
+</section>
+</div>
+<footer>Ryde One / Studex Group · Review prototype. Do not use this desk for real client information or operational dispatch.</footer>
+</main></body></html>
