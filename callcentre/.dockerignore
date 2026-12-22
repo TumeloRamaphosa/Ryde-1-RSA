@@ -1,0 +1,4 @@
+tests
+*.env
+!mech.env.example
+__pycache__

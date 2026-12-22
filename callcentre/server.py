@@ -53,10 +53,17 @@ STATIC = ROOT / "static"
 HOME = Path.home()
 
 DATA_DIR = Path(os.environ.get("CALLCENTRE_DATA", str(HOME / ".studex/callcentre")))
+# Model bridge (LiteLLM, OpenAI-compatible): lets the call centre answer with no local agent CLI,
+# e.g. in a container per mech. Each mech uses its own key, so its spend is tracked separately.
+MODEL_BRIDGE_URL = os.environ.get("CALLCENTRE_MODEL_BRIDGE_URL", "").rstrip("/")
+MODEL_BRIDGE_KEY = os.environ.get("CALLCENTRE_MODEL_BRIDGE_KEY", "")
+MODEL_BRIDGE_MODEL = os.environ.get("CALLCENTRE_MODEL_BRIDGE_MODEL", "studex-client")
 GOOGLE_CLIENT_FILE = Path(os.environ.get(
     "CALLCENTRE_GOOGLE_CLIENT_FILE", str(HOME / ".studex/callcentre/google_client_secret.json")))
+# Supervisors who may sign in. No default: set it per mech in the env file (never in the repo).
 ALLOWED_EMAILS = {e.strip().lower() for e in os.environ.get(
-    "CALLCENTRE_ALLOWED_EMAILS", "agentcyberpunk7@gmail.com").split(",") if e.strip()}
+    "CALLCENTRE_ALLOWED_EMAILS", "").split(",") if e.strip()}
+MECH = os.environ.get("CALLCENTRE_MECH", "default")  # one call centre per mech (client)
 PUBLIC_URL = os.environ.get("CALLCENTRE_PUBLIC_URL", "").rstrip("/")  # e.g. https://host.ts.net
 ORG = os.environ.get("CALLCENTRE_ORG", "Global Markets")
 
@@ -75,7 +82,10 @@ BRIDGE_TOKEN = os.environ.get("CALLCENTRE_BRIDGE_TOKEN", "")  # empty = phone br
 SESSION_TTL = 12 * 3600
 MAX_TEXT = 1000
 MAX_TURNS = 80
-AGENTS = ("hermes", "openclaw")
+AGENTS = ("hermes", "openclaw", "bridge")
+DEFAULT_AGENT = os.environ.get("CALLCENTRE_DEFAULT_AGENT", "hermes")
+if DEFAULT_AGENT not in AGENTS:
+    DEFAULT_AGENT = "hermes"
 
 GOOGLE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN = "https://oauth2.googleapis.com/token"
@@ -266,11 +276,29 @@ def run_openclaw(prompt: str, call_id: str) -> str:
     return parse_openclaw(p.stdout or "")
 
 
-RUNNERS = {"hermes": run_hermes, "openclaw": run_openclaw}
+def run_bridge(prompt: str, call_id: str, fetch=None) -> str:
+    """Answer through the model bridge (OpenAI-compatible /chat/completions)."""
+    if not MODEL_BRIDGE_URL or not MODEL_BRIDGE_KEY:
+        raise RuntimeError("Model bridge not configured")
+    body = json.dumps({"model": MODEL_BRIDGE_MODEL, "user": f"{MECH}:{call_id}",
+                       "messages": [{"role": "user", "content": prompt}]}).encode()
+    req = urllib.request.Request(MODEL_BRIDGE_URL + "/chat/completions", data=body, headers={
+        "Content-Type": "application/json", "Authorization": "Bearer " + MODEL_BRIDGE_KEY})
+    with (fetch or urllib.request.urlopen)(req, timeout=AGENT_TIMEOUT) as r:
+        data = json.loads(r.read() or b"{}")
+    out = ((data.get("choices") or [{}])[0].get("message") or {}).get("content", "").strip()
+    if not out:
+        raise RuntimeError("Model bridge gave no reply")
+    return out
+
+
+RUNNERS = {"hermes": run_hermes, "openclaw": run_openclaw, "bridge": run_bridge}
 
 
 def agent_status() -> list[dict]:
     return [
+        {"id": "bridge", "label": f"StudBot via model bridge ({MECH})",
+         "installed": bool(MODEL_BRIDGE_URL and MODEL_BRIDGE_KEY), "detail": MODEL_BRIDGE_MODEL},
         {"id": "hermes", "label": f"Hermes ({HERMES_PROFILE})", "installed": Path(HERMES).exists(),
          "detail": f"{HERMES_PROVIDER} / {HERMES_MODEL}"},
         {"id": "openclaw", "label": f"OpenClaw ({OPENCLAW_AGENT})", "installed": Path(OPENCLAW).exists(),
@@ -309,7 +337,8 @@ class CallStore:
                 self.bridge_refs[ref] = call["id"]
         return call
 
-    def start(self, caller: str, agent: str = "hermes", channel: str = "web") -> dict:
+    def start(self, caller: str, agent: str = "", channel: str = "web") -> dict:
+        agent = agent or DEFAULT_AGENT
         cid = secrets.token_hex(6)
         greeting = f"Hello, you have reached {ORG}. How can I help you today?"
         call = {"id": cid, "token": secrets.token_urlsafe(18), "caller": caller[:60] or "Caller",
@@ -339,7 +368,7 @@ class CallStore:
             self._persist(call)
         if mode == "human":
             return {"waiting": True}
-        order = [agent] + ([a for a in AGENTS if a != agent] if FALLBACK else [])
+        order = [agent] + ([a for a in AGENTS if a != agent and a in self.runners] if FALLBACK else [])
         errors = []
         for a in order:
             try:
@@ -496,7 +525,7 @@ def make_handler(app: App):
             if p == "/auth/callback":
                 return self._callback(q)
             if p == "/auth/dev" and app.dev_login:
-                user = sorted(ALLOWED_EMAILS)[0]
+                user = sorted(ALLOWED_EMAILS)[0] if ALLOWED_EMAILS else "dev@localhost"
                 tok = app.signer.sign({"email": user, "name": "dev", "exp": time.time() + SESSION_TTL})
                 return self._redirect("/", [self._set_cookie("cc_session", tok, SESSION_TTL)])
             if p == "/auth/logout":
@@ -578,7 +607,7 @@ def make_handler(app: App):
             text = str(data.get("text", "")).strip()[:MAX_TEXT]
 
             if p == "/api/call/start":
-                agent = data.get("agent") if data.get("agent") in AGENTS else "hermes"
+                agent = data.get("agent") if data.get("agent") in AGENTS else DEFAULT_AGENT
                 call = app.store.start(str(data.get("name", "")).strip(), agent)
                 return self._json(200, {"id": call["id"], "token": call["token"], "greeting": call["turns"][0]["text"]})
             if p == "/api/tts":
@@ -672,6 +701,8 @@ def main(argv=None) -> int:
     if a.dev_login and a.host not in ("127.0.0.1", "localhost"):
         print("--dev-login is only allowed on 127.0.0.1", file=sys.stderr)
         return 2
+    if not ALLOWED_EMAILS:
+        print("warning: CALLCENTRE_ALLOWED_EMAILS is empty, so no supervisor can sign in", file=sys.stderr)
     app = App(dev_login=a.dev_login)
     srv = ThreadingHTTPServer((a.host, a.port), make_handler(app))
     print(f"command centre on http://{a.host}:{a.port}  (caller page /call)")

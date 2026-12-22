@@ -63,7 +63,7 @@ class GoogleClientTest(unittest.TestCase):
 
 class IdTokenTest(unittest.TestCase):
     def info(self, **over):
-        d = {"aud": "cid", "iss": "https://accounts.google.com", "email": "agentcyberpunk7@gmail.com",
+        d = {"aud": "cid", "iss": "https://accounts.google.com", "email": "supervisor@example.com",
              "email_verified": "true", "exp": str(int(time.time()) + 60)}
         d.update(over)
         return lambda url: d
@@ -98,6 +98,7 @@ class HttpFlowTest(unittest.TestCase):
         def openclaw(prompt, cid):
             raise RuntimeError("context overflow")
 
+        server.ALLOWED_EMAILS = {"supervisor@example.com"}
         app = server.App(Path(tempfile.mkdtemp()), {"hermes": hermes, "openclaw": openclaw}, dev_login=True)
         cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), server.make_handler(app))
         cls.base = f"http://127.0.0.1:{cls.srv.server_address[1]}"
@@ -118,7 +119,7 @@ class HttpFlowTest(unittest.TestCase):
             return e.code, json.loads(e.read() or b"null")
 
     def supervisor_cookie(self):
-        tok = self.app.signer.sign({"email": "agentcyberpunk7@gmail.com", "exp": time.time() + 60})
+        tok = self.app.signer.sign({"email": "supervisor@example.com", "exp": time.time() + 60})
         return f"cc_session={tok}"
 
     def test_flow(self):
@@ -197,3 +198,33 @@ class HttpFlowTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BridgeRunnerTest(unittest.TestCase):
+    def test_no_default_supervisor(self):
+        import importlib, os
+        old = os.environ.pop("CALLCENTRE_ALLOWED_EMAILS", None)
+        try:
+            self.assertEqual(importlib.reload(server).ALLOWED_EMAILS, set())
+        finally:
+            if old is not None:
+                os.environ["CALLCENTRE_ALLOWED_EMAILS"] = old
+
+    def test_bridge_reply_and_errors(self):
+        class Resp:
+            def __init__(self, body): self.body = body
+            def read(self): return self.body
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+        seen = {}
+        def fetch(req, timeout):
+            seen["auth"] = req.get_header("Authorization")
+            seen["body"] = json.loads(req.data)
+            return Resp(json.dumps({"choices": [{"message": {"content": " Hello, Ryde here. "}}]}).encode())
+        server.MODEL_BRIDGE_URL, server.MODEL_BRIDGE_KEY = "https://bridge.example/v1", "k-mech"
+        self.assertEqual(server.run_bridge("hi", "c1", fetch=fetch), "Hello, Ryde here.")
+        self.assertEqual(seen["auth"], "Bearer k-mech")
+        self.assertEqual(seen["body"]["model"], server.MODEL_BRIDGE_MODEL)
+        server.MODEL_BRIDGE_KEY = ""
+        with self.assertRaises(RuntimeError):
+            server.run_bridge("hi", "c1", fetch=fetch)
