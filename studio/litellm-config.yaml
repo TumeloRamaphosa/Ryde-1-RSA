@@ -1,0 +1,25 @@
+# Studex Studio LiteLLM gateway. Cloud-only (disk too small for local models).
+# Keys come from litellm.env (chmod 600). Bound to 127.0.0.1:4010.
+model_list:
+  - model_name: studex-routine
+    litellm_params:
+      model: ollama_chat/gpt-oss:120b
+      api_base: https://ollama.com
+      api_key: os.environ/OLLAMA_API_KEY
+  # Local fallback, add back when disk allows: ollama pull qwen3:8b
+  # - model_name: studex-routine
+  #   litellm_params:
+  #     model: ollama_chat/qwen3:8b
+  #     api_base: http://localhost:11434
+  - model_name: studex-client
+    litellm_params:
+      model: anthropic/claude-sonnet-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+  - model_name: studex-code
+    litellm_params:
+      model: anthropic/claude-opus-5-5
+      api_key: os.environ/ANTHROPIC_API_KEY
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+litellm_settings:
+  drop_params: true
