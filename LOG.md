@@ -14,3 +14,9 @@ Newest at the bottom. Times are UTC.
 - Call centre: bridge already live with the existing token (`~/.studex/callcentre/bridge.token`, loaded by run.sh). Verified 401 without / Hermes reply with, local and tailnet :8444. Only the VPS copy + ACL remain.
 - Skill for any agent: `~/.claude/skills/studex-studio/SKILL.md`. Never print or commit key values.
 
+## 2026-12-22 19:55 UTC · Claude (cloud) · agent/claude/callcentre-upgrade
+- Task: call centre ready to run one per mech (client).
+- Changed: `callcentre/server.py` (model-bridge agent `bridge`, `CALLCENTRE_MECH`, `CALLCENTRE_DEFAULT_AGENT`, no default supervisor email, fallback only over configured agents), `callcentre/tests/test_server.py` (+2 tests, example emails), `callcentre/Dockerfile`, `callcentre/.dockerignore`, `callcentre/mech.env.example`, `callcentre/README.md`, `STATUS.md` (hostnames, ports, file paths and emails taken out of the public repo).
+- Verified: `python3 -m pytest callcentre/tests` 11 passed; server started as the container command runs it, `/api/call/start` and `/call` answered. Docker build not run (no Docker daemon here).
+- Blocker: none. Needs the owner's sign-off on the PR.
+

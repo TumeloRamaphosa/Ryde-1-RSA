@@ -12,7 +12,7 @@ switch the answering agent or take the call over as a person.
   the Twilio bridge on the VPS) send each caller utterance here and speak back the reply, so phone
   calls show up in the command centre too. Disabled until `CALLCENTRE_BRIDGE_TOKEN` is set.
 - **Supervisor:** `/` needs Google sign-in; only emails in `CALLCENTRE_ALLOWED_EMAILS`
-  (default `agentcyberpunk7@gmail.com`) get in.
+  (set per mech; no default) get in.
 
 ## Run on the Mac mini
 
@@ -42,7 +42,7 @@ verified email, expiry) with Google before letting anyone in.
 | Variable | Default |
 |---|---|
 | `CALLCENTRE_GOOGLE_CLIENT_FILE` | `~/.studex/callcentre/google_client_secret.json` |
-| `CALLCENTRE_ALLOWED_EMAILS` | `agentcyberpunk7@gmail.com` (comma separated) |
+| `CALLCENTRE_ALLOWED_EMAILS` | none: set it, comma separated; empty = nobody can sign in |
 | `CALLCENTRE_PUBLIC_URL` | empty (uses the request host) |
 | `CALLCENTRE_ORG` | `Global Markets` (name the agent answers with; a guess, change as needed) |
 | `CALLCENTRE_DATA` | `~/.studex/callcentre` (call transcripts as JSON, session key) |
@@ -65,3 +65,18 @@ verified email, expiry) with Google before letting anyone in.
 - Public callers reach agents that have tools. The prompt forbids file changes and internal details,
   but keep the server on 127.0.0.1 or the tailnet until it has been tested with real callers.
 - Transcripts are stored locally under `CALLCENTRE_DATA`, not in either vault.
+
+## Per-mech deployment (one call centre per client)
+
+Each client (mech) gets its own call centre with its own supervisors, data folder and model key:
+
+1. Copy `mech.env.example` to the host (or Secret Manager) and fill it for that mech. Never commit it.
+2. Build and run the container: `docker build -t studex-callcentre callcentre/`, then
+   `docker run --env-file <mech>.env -p 127.0.0.1:<port>:8080 studex-callcentre`.
+   Publish it on the tailnet with Tailscale Serve, or deploy the image to Cloud Run.
+3. `CALLCENTRE_DEFAULT_AGENT=bridge` answers through the model bridge (LiteLLM) with that mech's key,
+   so no local Hermes or OpenClaw is needed and each client's spend is tracked separately.
+   Hermes and OpenClaw remain available where their CLIs are installed.
+
+Browser text-to-speech (`/api/tts`) still needs macOS `say`; in a container the caller page falls back
+to the browser's own voice.
