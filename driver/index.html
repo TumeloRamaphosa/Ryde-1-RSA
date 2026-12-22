@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Ryde driver onboarding — date, onboarding video, and local preview submit (nothing uploaded)."
+    />
+    <title>Ryde — Driver onboarding</title>
+    <link rel="stylesheet" href="../pay/vendor/fonts/fonts.css" />
+    <link rel="stylesheet" href="driver.css" />
+  </head>
+  <body>
+    <canvas id="starfield" aria-hidden="true"></canvas>
+
+    <div class="page page--driver">
+      <header class="brand-block">
+        <div class="logo-wrap">
+          <img
+            class="hero-logo"
+            src="../intake/assets/studex-logo.png"
+            alt="Ryde"
+            width="220"
+            height="147"
+          />
+        </div>
+        <p class="brand-name">Ryde</p>
+        <p class="brand-tagline">Driver onboarding</p>
+        <p id="driver-greeting" class="display-headline">Hello, Driver</p>
+      </header>
+
+      <div class="driver-header">
+        <div id="progress-track" class="progress-track" aria-hidden="true">
+          <span class="progress-segment is-current"></span>
+          <span class="progress-segment"></span>
+          <span class="progress-segment"></span>
+        </div>
+        <p id="progress-label" class="progress-label">Step 1 of 3</p>
+      </div>
+
+      <p class="preview-banner" role="status">
+        <strong>Preview only:</strong> nothing is uploaded yet. Your video stays in this browser as a
+        local recording until a backend is connected.
+      </p>
+
+      <aside class="guide-panel" aria-labelledby="guide-heading">
+        <h2 id="guide-heading" class="sr-only">Voice guide</h2>
+        <div id="guide-stub" class="guide-stub" role="status" hidden></div>
+        <div class="guide-controls">
+          <button type="button" id="guide-replay" class="btn btn--primary">Replay step</button>
+          <button type="button" id="guide-mute" class="btn btn--ghost">Mute voice</button>
+        </div>
+        <div id="guide-caption" class="caption-box" aria-live="polite"></div>
+      </aside>
+
+      <section id="step-date" class="slide-card driver-step" aria-labelledby="date-heading">
+        <p class="kicker">Step 1</p>
+        <h2 id="date-heading" class="slide-card__title">Onboarding <span class="text-accent">date</span></h2>
+        <p class="lead-copy">
+          Confirm the date of this onboarding session. We pre-fill today&rsquo;s date for Johannesburg; you
+          can edit it if needed.
+        </p>
+        <label class="field-label" for="onboarding-date">Date</label>
+        <input type="date" id="onboarding-date" class="field-input" autocomplete="off" />
+        <p class="field-hint">Timezone: Africa/Johannesburg</p>
+        <div class="nav-row">
+          <button type="button" id="nav-prev" class="btn btn--ghost" disabled>Back</button>
+          <button type="button" id="nav-next" class="btn btn--primary">Next</button>
+        </div>
+      </section>
+
+      <section id="step-video" class="slide-card driver-step" aria-labelledby="video-heading" hidden>
+        <p class="kicker">Step 2</p>
+        <h2 id="video-heading" class="slide-card__title">Onboarding <span class="text-accent">video</span></h2>
+        <p class="video-tip"><strong>Tip:</strong> use clear light and face the camera.</p>
+        <p class="on-camera-script" id="on-camera-script">
+          On camera, say who you are, state <span id="script-date">today&rsquo;s date</span>, read out your
+          ID number, say your name and surname, and say that you are onboarded. Nothing else.
+        </p>
+        <p class="timer-line">
+          Timer: <span id="record-timer" class="timer-value">00:00 / 01:00</span>
+          <span class="field-hint"> (minimum 30 seconds, maximum 60 seconds)</span>
+        </p>
+        <div class="video-stage">
+          <span id="recording-badge" class="recording-badge" hidden>REC</span>
+          <div id="video-placeholder" class="video-stage__placeholder">
+            Live preview appears here after you start the camera.
+          </div>
+          <video id="live-preview" playsinline muted hidden aria-label="Live camera preview"></video>
+          <video id="playback-preview" playsinline controls hidden aria-label="Recorded playback"></video>
+        </div>
+        <div class="video-actions">
+          <button type="button" id="btn-start-camera" class="btn btn--primary">Start camera</button>
+          <button type="button" id="btn-stop-camera" class="btn btn--ghost">Stop camera</button>
+          <button type="button" id="btn-start-rec" class="btn btn--primary">Start recording</button>
+          <button type="button" id="btn-stop-rec" class="btn btn--ghost">Stop recording</button>
+          <button type="button" id="btn-play-local" class="btn btn--ghost">Play recording</button>
+          <button type="button" id="btn-rerecord" class="btn btn--ghost">Re-record</button>
+        </div>
+        <p id="video-status" class="status-msg" aria-live="polite"></p>
+        <div class="nav-row">
+          <button type="button" class="btn btn--ghost" data-back-video>Back</button>
+          <button type="button" id="btn-video-next" class="btn btn--primary" disabled>
+            Next
+          </button>
+        </div>
+      </section>
+
+      <section id="step-submit" class="slide-card driver-step" aria-labelledby="submit-heading" hidden>
+        <p class="kicker">Step 3</p>
+        <h2 id="submit-heading" class="slide-card__title">Review <span class="text-accent">&amp; submit</span></h2>
+        <p class="lead-copy">Watch your recording, confirm the details, then submit. This is a preview — no upload.</p>
+        <video
+          id="review-playback"
+          class="review-video"
+          playsinline
+          controls
+          aria-label="Review your onboarding recording"
+        ></video>
+        <label class="confirm-row">
+          <input type="checkbox" id="confirm-check" />
+          <span>
+            I confirm this recording is correct and I am ready to submit for onboarding (preview — stored
+            locally only).
+          </span>
+        </label>
+        <button type="button" id="btn-submit" class="btn btn--primary">Submit</button>
+        <div id="submit-done" class="success-card" hidden>
+          <p class="lead-copy">
+            <strong>Thank you.</strong> In preview mode your recording was not sent anywhere. Your Ryde host
+            will enable upload when the backend is ready.
+          </p>
+        </div>
+        <div class="nav-row">
+          <button type="button" class="btn btn--ghost" data-back-submit>Back</button>
+        </div>
+      </section>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="../welcome/stars.js"></script>
+    <script src="guide.js"></script>
+    <script src="flow.js"></script>
+    <script>
+      document.querySelector("[data-back-video]")?.addEventListener("click", () => {
+        document.getElementById("nav-prev").click();
+      });
+      document.querySelector("[data-back-submit]")?.addEventListener("click", () => {
+        document.getElementById("nav-prev").click();
+      });
+    </script>
+  </body>
+</html>
