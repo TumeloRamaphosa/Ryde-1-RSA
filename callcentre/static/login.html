@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Command centre: sign in</title><link rel="stylesheet" href="/static/app.css"></head><body>
+<div class="center"><h2>Call centre command centre</h2>
+<p style="color:var(--muted)">Supervisors sign in with Google to watch live calls, switch between Hermes and OpenClaw, or take over a call.</p>
+<p><a href="/auth/login"><button class="primary">Sign in with Google</button></a></p>
+<p id="dev" hidden><a href="/auth/dev">Local dev sign-in</a></p>
+<p style="font-size:13px"><a href="/call">Test the caller line</a></p></div>
+<script>fetch('/api/me').then(r=>r.json()).then(d=>{if(d.dev)document.getElementById('dev').hidden=false})</script>
+</body></html>

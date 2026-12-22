@@ -1,0 +1,70 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Call us</title><link rel="stylesheet" href="/static/app.css"></head><body>
+<div class="phone">
+  <header><h1>Call us</h1><span class="who" id="status">Not connected</span></header>
+  <div id="start" class="center" style="margin-top:6vh">
+    <p>Talk to our assistant in your browser. You can speak or type.</p>
+    <p><input id="name" placeholder="Your name" maxlength="60"></p>
+    <p><button class="primary" id="dial">Start call</button></p>
+    <p style="font-size:12px;color:var(--muted)">Calls are recorded as text so our team can follow up.</p>
+  </div>
+  <div class="transcript" id="transcript" hidden></div>
+  <div id="pad" hidden style="padding:12px 16px;border-top:1px solid var(--line)">
+    <button class="mic" id="mic">Hold to talk</button>
+    <form class="composer" id="form" style="padding:12px 0 0;border:0"><input id="text" placeholder="Or type here" maxlength="1000" autocomplete="off"><button>Send</button></form>
+    <p style="text-align:center"><button class="danger" id="hang">Hang up</button></p>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let id, token, seen = 0, busy = false, timer;
+function show(who, text) {
+  const d = document.createElement('div'); d.className = 'turn ' + (who === 'caller' ? 'caller' : 'agent');
+  d.innerHTML = `<div class="meta">${who === 'caller' ? 'You' : 'Assistant'}</div>${esc(text)}`;
+  $('transcript').appendChild(d); $('transcript').scrollTop = 1e9;
+}
+async function speak(text) {
+  try {
+    const r = await fetch('/api/tts', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text})});
+    if (r.ok) { const a = new Audio(URL.createObjectURL(await r.blob())); await a.play(); return; }
+  } catch (e) {}
+  if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+}
+async function poll() {
+  const r = await fetch(`/api/call/${id}/poll?token=${encodeURIComponent(token)}&since=${seen}`);
+  if (!r.ok) return;
+  const d = await r.json();
+  for (const t of d.turns) { seen = t.n + 1; if (t.who !== 'caller') { show(t.who, t.text); speak(t.text); } }
+  $('status').textContent = d.status === 'live' ? (d.mode === 'human' ? 'Connected to a person' : 'Connected') : 'Call ended';
+  if (d.status !== 'live') { clearInterval(timer); $('pad').hidden = true; }
+}
+async function send(text) {
+  text = text.trim(); if (!text || busy) return;
+  busy = true; show('caller', text); $('status').textContent = 'Thinking…';
+  try {
+    await fetch(`/api/call/${id}/say`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token, text})});
+  } finally { busy = false; }
+  await poll(); // the reply arrives through poll, which also carries operator messages
+}
+$('dial').onclick = async () => {
+  const r = await fetch('/api/call/start', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name: $('name').value})});
+  const d = await r.json(); id = d.id; token = d.token;
+  $('start').hidden = true; $('transcript').hidden = false; $('pad').hidden = false;
+  await poll(); timer = setInterval(poll, 2000);
+};
+$('form').onsubmit = e => { e.preventDefault(); const v = $('text').value; $('text').value = ''; send(v); };
+$('hang').onclick = async () => { await fetch(`/api/call/${id}/end`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token})}); poll(); };
+// Speech to text in the browser (free; Chrome and Safari). Typing works everywhere.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SR) { $('mic').hidden = true; }
+else {
+  const rec = new SR(); rec.lang = 'en-ZA'; rec.interimResults = false;
+  rec.onresult = e => send(e.results[0][0].transcript);
+  rec.onend = () => $('mic').classList.remove('on');
+  const start = e => { e.preventDefault(); if (!busy) { $('mic').classList.add('on'); try { rec.start(); } catch (_) {} } };
+  const stop = e => { e.preventDefault(); try { rec.stop(); } catch (_) {} };
+  $('mic').addEventListener('pointerdown', start); $('mic').addEventListener('pointerup', stop); $('mic').addEventListener('pointerleave', stop);
+}
+</script>
+</body></html>
