@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Ryde One | Pay with SOL</title>
+<link rel="stylesheet" href="./styles.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<main>
+<nav><a href="../../" aria-label="Return to Ryde One">RYDE<span> ONE</span></a><span class="tag">SOLANA PAY · SOL</span></nav>
+<section class="intro"><p class="eyebrow">AIRPORT & CHAUFFEUR SERVICES</p>
+<h1>Pay for<br>your ride.</h1><p>Your booking is confirmed on this page as soon as the payment lands.</p></section>
+<section class="card" aria-live="polite">
+<div class="status"><i></i><span id="state">Checking booking…</span></div>
+<dl>
+<div><dt>Booking</dt><dd id="ref">—</dd></div>
+<div><dt>Network</dt><dd id="network">—</dd></div>
+<div><dt>Amount due</dt><dd id="amount">—</dd></div>
+<div><dt>Pay before</dt><dd id="expires">—</dd></div>
+</dl>
+<p id="detail">Open the payment link your Ryde One team sent you.</p>
+<div id="wallet" hidden>
+<a id="wallet-link" class="primary">Open wallet</a>
+<button id="copy-uri" type="button">Copy Solana Pay link</button>
+<p class="small">Check the amount and the receiving wallet in your wallet before you approve. Pay once; this page updates by itself.</p>
+</div>
+<p id="receipt" class="small" hidden></p>
+</section>
+<footer>RYDE ONE · Never share recovery phrases or private keys.</footer>
+</main>
+</body>
+</html>
