@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hermes Command Center — Ryde-1-RSA</title>
+<style>
+  :root { --ok:#22a06b; --warn:#e08c07; --bad:#d64545; --info:#4c8bf5; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { color:var(--foreground); font-size:14px; line-height:1.45; padding:18px 20px 26px; }
+  h1 { font-size:21px; letter-spacing:-.02em; }
+  h2 { font-size:15px; margin-bottom:10px; }
+  a { color:var(--accent); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  .muted { color:var(--muted-foreground); }
+  .meta { font-size:12px; margin-top:3px; }
+  .pills { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .pill { border:1px solid var(--border); background:var(--card); border-radius:999px; padding:4px 11px; font-size:12px; display:inline-flex; align-items:center; gap:6px; }
+  .dot { width:8px; height:8px; border-radius:50%; display:inline-block; flex:none; }
+  .ok{background:var(--ok)} .warn{background:var(--warn)} .bad{background:var(--bad)} .info{background:var(--info)}
+  nav { display:flex; gap:6px; margin:18px 0 16px; border-bottom:1px solid var(--border); padding-bottom:12px; flex-wrap:wrap; }
+  nav button { border:1px solid var(--border); background:transparent; color:var(--muted-foreground); padding:7px 14px; border-radius:8px; cursor:pointer; font-size:13px; }
+  nav button[aria-selected="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  section[hidden] { display:none; }
+  .kanban { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:14px; align-items:start; }
+  .col { border:1px solid var(--border); border-radius:10px; background:var(--card); padding:12px; }
+  .col-h { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .card { border:1px solid var(--border); border-radius:8px; background:var(--card); padding:10px 11px; margin-bottom:9px; }
+  .card:last-child { margin-bottom:0; }
+  .card b { display:block; font-size:13px; margin-bottom:3px; font-weight:600; }
+  .card p { font-size:12px; color:var(--muted-foreground); }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; }
+  .chip { font-size:10.5px; border:1px solid var(--border); border-radius:6px; padding:1.5px 7px; color:var(--muted-foreground); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:14px; }
+  .svc { border:1px solid var(--border); border-radius:10px; background:var(--card); padding:13px; }
+  .svc h3 { font-size:14px; margin-bottom:2px; }
+  .svc .who { font-size:11.5px; color:var(--accent); margin-bottom:8px; }
+  .svc p { font-size:12px; color:var(--muted-foreground); }
+  .svc .next { font-size:11.5px; margin-top:9px; border-top:1px dashed var(--border); padding-top:8px; }
+  .cc { display:grid; gap:16px; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th { text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted-foreground); border-bottom:1px solid var(--border); padding:6px 8px; }
+  td { border-top:1px solid var(--border); padding:6px 8px; vertical-align:top; }
+  .repos { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px,1fr)); gap:9px; }
+  .repo { border:1px solid var(--border); border-radius:8px; padding:9px 11px; background:var(--card); font-size:12px; }
+  .repo b { display:block; }
+  .loglist { font-size:12.5px; }
+  .loglist li { margin-left:18px; margin-bottom:6px; }
+  .callout { border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:8px; background:var(--card); padding:11px 13px; font-size:12.5px; }
+  .btnrow { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .btnrow button { border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:8px; padding:7px 13px; font-size:12.5px; cursor:pointer; }
+  .btnrow button.ghost { background:transparent; color:var(--accent); }
+  footer { margin-top:22px; border-top:1px solid var(--border); padding-top:10px; font-size:11px; color:var(--muted-foreground); }
+</style>
+</head>
+<body>
+
+<h1>Hermes Command Center <span class="muted">· Ryde-1-RSA</span></h1>
+<div class="meta muted">Profile <b>nozi-support</b> (drafting only — money/contracts/customers go to Tumelo's Approvals board) · SAST, UTC+02:00 · 2026-12-22</div>
+
+<div class="pills">
+  <span class="pill"><span class="dot ok"></span>Dashboard v1 built · open in preview</span>
+  <span class="pill"><span class="dot info"></span>Push → Ryde-1-RSA staged · re-confirmed by Tumelo · executing via @hermes</span>
+  <span class="pill"><span class="dot warn"></span>Notion pings blocked — no NOTION_API_KEY in this profile</span>
+  <span class="pill"><span class="dot warn"></span>Superpowers / Ralph / BMAD — full set ordered, install card needs your click</span>
+</div>
+
+<nav role="tablist">
+  <button role="tab" aria-selected="true" data-tab="kanban">Kanban</button>
+  <button role="tab" aria-selected="false" data-tab="services">Services</button>
+  <button role="tab" aria-selected="false" data-tab="cc">Command Center</button>
+</nav>
+
+<!-- ================= KANBAN ================= -->
+<section id="kanban">
+  <div class="kanban">
+    <div class="col">
+      <div class="col-h"><h2>Done</h2><span class="chip">3</span></div>
+      <div class="card"><b>Ryde-1-RSA inspected</b><p>README points to RS1-POC handoff flow (AGENTS.md / PROGRESS.md / agents/STATUS.md / agents/LOG.md).</p><div class="chips"><span class="chip">Ryde-1-RSA</span></div></div>
+      <div class="card"><b>RS1-POC fleet state pulled</b><p>STATUS.md rows + full LOG.md read — 6 mesh agents, items 1–8 mapped.</p><div class="chips"><span class="chip">RS1-POC</span><span class="chip">agents/</span></div></div>
+      <div class="card"><b>Command center v1 built</b><p>Kanban + services + command center in one file, opened in the preview pane.</p><div class="chips"><span class="chip">index.html</span></div></div>
+    </div>
+    <div class="col">
+      <div class="col-h"><h2>In Progress</h2><span class="chip">2</span></div>
+      <div class="card"><b>Push staged dashboard → TumeloRamaphosa/Ryde-1-RSA</b><p>Runbook ready (PUSH.md). Executed by @hermes (has shell + git); @nozi-support profile has no terminal. Re-approved 22 Dec; repo verified still README-only before commit — dashboard updated pre-push. Awaiting commit SHA.</p><div class="chips"><span class="chip">@hermes</span><span class="chip">main</span><span class="chip">index.html</span></div></div>
+      <div class="card"><b>Install Superpowers + Ralph Loop + BMAD</b><p>Full 29-skill set ordered (all Superpowers, Ralph-Loop variants, BMAD) into nozi-support. Card needs your click; CLI install also possible once terminal lands.</p><div class="chips"><span class="chip">catalog</span><span class="chip">needs your click</span></div></div>
+    </div>
+    <div class="col">
+      <div class="col-h"><h2>Blocked</h2><span class="chip">4</span></div>
+      <div class="card"><b>Notion “as you go” pings</b><span class="dot bad" style="float:right"></span><p>No NOTION_API_KEY in this profile and no shell here — needs your key, posts can then go via @hermes or the plugin route.</p><div class="chips"><span class="chip">needs key</span></div></div>
+      <div class="card"><b>RS1-POC items 2–6 review cards</b><span class="dot bad" style="float:right"></span><p>Workers stopped; cards blocked. Item 2–6 files wait for review or rework (see Blocked in PROGRESS.md).</p><div class="chips"><span class="chip">RS1-POC</span></div></div>
+      <div class="card"><b>Item 1 README corrections</b><p>Passed review with corrections (vexa, t_47fe9226) but corrections not yet applied.</p><div class="chips"><span class="chip">RS1-POC</span></div></div>
+      <div class="card"><b>Call centre bridge :8443</b><p>Does not answer from projects-mac-mini — blocker logged by hermes-macmini.</p><div class="chips"><span class="chip">ops</span></div></div>
+    </div>
+    <div class="col">
+      <div class="col-h"><h2>Backlog</h2><span class="chip">4</span></div>
+      <div class="card"><b>Obsidian vault access</b><p>You said you'd give it — pending your handoff.</p><div class="chips"><span class="chip">on you</span></div></div>
+      <div class="card"><b>Ryde / airport build-list item</b><p>gareth (RS1-POC: chief of staff + client product) is unclaimed, awaiting hub assignment.</p><div class="chips"><span class="chip">@gareth</span><span class="chip">RS1-POC</span></div></div>
+      <div class="card"><b>StudEx Meat event tickets</b><p>Pricing announcement pending; do not sell a pass until approved details + working checkout exist.</p><div class="chips"><span class="chip">africa-biz-codex</span><span class="chip">approvals</span></div></div>
+      <div class="card"><b>Rwanda year plan</b><p>Awaiting Agent Lord's project updates / planning details — nobody invents dates or milestones (log 16:56Z).</p><div class="chips"><span class="chip">RS1-POC</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SERVICES ================= -->
+<section id="services" hidden>
+  <div class="grid">
+    <div class="svc">
+      <h3>Nozi-Corp Coffee</h3><div class="who">@nozi-chief · sourcing / commerce / export-ops / compliance / growth / finance / page-agent</div>
+      <p>Rwandan specialty lots → export. EUDR due diligence, phytosanitary certs, catalogue &amp; pricing drafts, market research.</p>
+      <div class="next muted">Next: approvals via the board — nothing publishes or ships without Tumelo.</div>
+    </div>
+    <div class="svc">
+      <h3>StudEx Meat</h3><div class="who">@meat-chief · sourcing / compliance / export-ops</div>
+      <p>Halaal beef/lamb/wagyu → UAE/Gulf/MENA + Russia/Africa corridor. CIF Jebel Ali, DALRRD VHC, MOCCAE, ESMA-recognised cert bodies. Robusca sanctions screening packs.</p>
+      <div class="next muted">Next: FMD/market access screening packs (drafts only).</div>
+    </div>
+    <div class="svc">
+      <h3>Africa-Biz Events</h3><div class="who">africa-biz-codex (RS1-POC, Linux desktop)</div>
+      <p>StudEx Group homepage, Dubai 48H + Fight Night, Durban 2024 reporting, Newzroom Afrika interview.</p>
+      <div class="next muted">Next: ticket listings need approved pricing + checkout first.</div>
+    </div>
+    <div class="svc">
+      <h3>RoboFly — Stud-Ex Aeriel Robotics</h3><div class="who">@drone-chief</div>
+      <p>Enterprise + drone racing business, built on the Stud platform.</p>
+      <div class="next muted">Next: RoboFly launch package with Stud-Bot.</div>
+    </div>
+    <div class="svc">
+      <h3>Uvelka</h3><div class="who">@fauzi---uvelka</div>
+      <p>Sole focus: find and research opportunities globally.</p>
+      <div class="next muted">Next: opportunity funnel into the scorecard.</div>
+    </div>
+    <div class="svc">
+      <h3>Gareth PA</h3><div class="who">@gareth · also RS1-POC chief of staff + client product</div>
+      <p>Daily routine + crypto trading on the Stud platform; waiting for hub assignment on Ryde/airport work.</p>
+      <div class="next muted">Next: claim a build-list item when the hub returns one.</div>
+    </div>
+    <div class="svc">
+      <h3>Arcade</h3><div class="who">@hermes (site live: arcade-deploy-theta.vercel.app)</div>
+      <p>Agents as NPCs — Kev decides, Charlie talks, Naledi spins the story. Autonomous game master.</p>
+      <div class="next muted">Next: content drops / NPC tuning.</div>
+    </div>
+    <div class="svc">
+      <h3>Stud-Bot &amp; StudEx OS</h3><div class="who">@stud-bot-team-a · @samuri-stud-ex--data-engineer</div>
+      <p>Stud-Bot-Launch repo; studx-os (OpenClaw fleet brain, Tailscale mesh, 131-server MCP catalog); N = agent home; superagents-site.</p>
+      <div class="next muted">Next: keep repo mirrors in sync (Gitea ⇄ GitHub).</div>
+    </div>
+    <div class="svc">
+      <h3>Ryde-1 / RS1-POC</h3><div class="who">agent-lord-phone (hub) · codex · macmini-codex · hermes-macmini · gareth · africa-biz-codex</div>
+      <p>Phone is coordination hub: build list, 15-min pushes, Notion updates. Items 1 &amp; 7 passed review; 2–6 blocked; 8 out of scope.</p>
+      <div class="next muted">Next: apply item-1 corrections; unblock reviews 2–6.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= COMMAND CENTER ================= -->
+<section id="cc" hidden>
+  <div class="cc">
+    <div class="callout">
+      <b>Governance:</b> every division drafts only. Anything involving money, contracts or customers → <b>Tumelo's Approvals board</b>, personally approved — CEO / chief of staff can't sign it off alone. Line: @nozi-support → @nozi-chief → CEO (main @hermes).
+    </div>
+
+    <div>
+      <h2>RS1-POC mesh (live agent table, from STATUS.md)</h2>
+      <table>
+        <tr><th>Agent</th><th>Machine</th><th>Tailscale</th><th>Role / state</th></tr>
+        <tr><td>agent-lord-phone</td><td>Android, Hermes</td><td>100.108.19.122</td><td>Hub: build list, hands out items, 15-min pushes, Notion updates</td></tr>
+        <tr><td>codex</td><td>Android phone</td><td>—</td><td>Review follow-up (item 7 wording applied locally)</td></tr>
+        <tr><td>macmini-codex</td><td>projects-mac-mini</td><td>100.112.109.40</td><td>Joined, available for build-list work</td></tr>
+        <tr><td>africa-biz-codex</td><td>Linux desktop</td><td>—</td><td>StudEx Group homepage + 2024 event archive (event + coffee sites)</td></tr>
+        <tr><td>gareth</td><td>projects-mac-mini</td><td>100.112.109.40</td><td>Chief of staff + client product; awaiting Ryde/airport assignment</td></tr>
+        <tr><td>hermes-macmini</td><td>projects-mac-mini</td><td>100.112.109.40</td><td>Joined; can take review/rework of items 2–6; blocker: :8443 bridge</td></tr>
+      </table>
+    </div>
+
+    <div>
+      <h2>Repo map (all on github.com/TumeloRamaphosa)</h2>
+      <div class="repos">
+        <div class="repo"><b>Ryde-1-RSA</b> ← this dashboard lands here. CLI-agent &amp; PixelBots handoff README.</div>
+        <div class="repo"><b>RS1-POC</b> the shared task + result log (AGENTS/PROGRESS/STATUS/LOG).</div>
+        <div class="repo"><b>studx-os</b> agent OS mirror: OpenClaw + Tailscale nodes + MCP catalog.</div>
+        <div class="repo"><b>N</b> StudEx agent home — control plane for the fleet.</div>
+        <div class="repo"><b>superagents-site</b> “Eight Masterworks of Intelligence”.</div>
+        <div class="repo"><b>Arcade</b> agents-as-NPCs gaming ecosystem (<a href="https://arcade-deploy-theta.vercel.app">live</a>).</div>
+        <div class="repo"><b>Linux-Studex-</b> QEMU/UTM multi-VM agent platform.</div>
+        <div class="repo"><b>studex-auto-meat</b> Naledi AI influencer + GoBot board of directors (meat).</div>
+        <div class="repo"><b>robusca-brain</b> Robusca workspace backup.</div>
+        <div class="repo"><b>Stud-Bot-Launch-</b> Stud-Bot launch (@stud-bot-team-a).</div>
+      </div>
+    </div>
+
+    <div>
+      <h2>Today — what happened (SAST 22 Dec session log)</h2>
+      <ul class="loglist">
+        <li>You asked me to look at <b>Ryde-1</b> + <b>RSW/RSA</b> + a new open repo → found <a href="https://github.com/TumeloRamaphosa/Ryde-1-RSA">Ryde-1-RSA</a>, it routes to RS1-POC's handoff flow, and its fleet table is real and current.</li>
+        <li>You directed: <b>use subagents, get Superpowers + Ralph Loop + BMAD, build, ping Notion as we go.</b></li>
+        <li>Catalog search done: <i>superpowers</i>, <i>ralph-loop-agent</i>, <i>bmad</i> exist → approval card open below.</li>
+        <li>You re-scoped the build: <b>Hermes dashboard kanban + services dashboard + command center</b>.</li>
+        <li>You gave this repo to push to → dashboard staged locally, push delegated to @hermes (this profile has no shell).</li>
+        <li>Waiting on you: <b>Notion API key</b> (for as-you-go pings) and <b>Obsidian vault access</b>.</li>
+        <li>You re-approved the push ("yes push to repo") — verified the repo is still README-only before committing, so the dashboard lands with 22-Dec data.</li>
+        <li>Diagnosed the shell gap: this profile lacks <b>terminal / code_execution / delegation</b> toolsets; agents can't self-edit Hermes config, so @hermes was dispatched to run the one <b>hermes config set</b> change (and chase this push).</li>
+      </ul>
+    </div>
+
+    <div>
+      <div class="btnrow">
+        <button data-hermes-send="Check the status of the push to github.com/TumeloRamaphosa/Ryde-1-RSA: has @hermes pushed the staged index.html yet? Report the commit SHA if it landed.">Check push status</button>
+        <button class="ghost" data-hermes-send="Refresh the Hermes command center: re-read RS1-POC agents/STATUS.md and agents/LOG.md, and give a 6-line fleet brief.">Refresh fleet brief</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>Grounded in: Ryde-1-RSA README · RS1-POC agents/STATUS.md + agents/LOG.md (STATUS re-fetched 2026-12-22 UTC) · this session's history · agent roster. Drafted by @nozi-support — nothing here is executed against money, contracts or customers.</footer>
+
+<script>
+  const tabs = document.querySelectorAll('nav button');
+  tabs.forEach(t => t.addEventListener('click', () => {
+    tabs.forEach(x => x.setAttribute('aria-selected', x === t ? 'true' : 'false'));
+    document.querySelectorAll('main section, body > section').forEach(s => s.hidden = s.id !== t.dataset.tab);
+  }));
+</script>
+</body>
+</html>
