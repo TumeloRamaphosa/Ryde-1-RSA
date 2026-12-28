@@ -5,14 +5,15 @@
   <div id="start" class="center" style="margin-top:6vh">
     <p>Talk to our assistant in your browser. You can speak or type.</p>
     <p><input id="name" placeholder="Your name" maxlength="60"></p>
-    <p><button class="primary" id="dial">Start call</button></p>
-    <p style="font-size:12px;color:var(--muted)">Calls are recorded as text so our team can follow up.</p>
+    <p><label><input type="checkbox" id="agree"> I agree that this call is saved as text so the team can follow up.</label></p>
+    <p><button class="primary" id="dial" disabled>Start call</button></p>
+    <p style="font-size:12px;color:var(--muted)">The assistant is an AI. A person can join the call.</p>
   </div>
   <div class="transcript" id="transcript" hidden></div>
   <div id="pad" hidden style="padding:12px 16px;border-top:1px solid var(--line)">
     <button class="mic" id="mic">Hold to talk</button>
     <form class="composer" id="form" style="padding:12px 0 0;border:0"><input id="text" placeholder="Or type here" maxlength="1000" autocomplete="off"><button>Send</button></form>
-    <p style="text-align:center"><button class="danger" id="hang">Hang up</button></p>
+    <p style="text-align:center"><button class="danger" id="hang">Hang up</button> <button id="wipe">Hang up and delete this call</button></p>
   </div>
 </div>
 <script>
@@ -26,7 +27,7 @@ function show(who, text) {
 }
 async function speak(text) {
   try {
-    const r = await fetch('/api/tts', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text})});
+    const r = await fetch('/api/tts', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({id, token, text})});
     if (r.ok) { const a = new Audio(URL.createObjectURL(await r.blob())); await a.play(); return; }
   } catch (e) {}
   if ('speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(text));
@@ -47,13 +48,19 @@ async function send(text) {
   } finally { busy = false; }
   await poll(); // the reply arrives through poll, which also carries operator messages
 }
+$('agree').onchange = () => { $('dial').disabled = !$('agree').checked; };
 $('dial').onclick = async () => {
-  const r = await fetch('/api/call/start', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name: $('name').value})});
+  const r = await fetch('/api/call/start', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name: $('name').value, consent: true})});
   const d = await r.json(); id = d.id; token = d.token;
   $('start').hidden = true; $('transcript').hidden = false; $('pad').hidden = false;
   await poll(); timer = setInterval(poll, 2000);
 };
 $('form').onsubmit = e => { e.preventDefault(); const v = $('text').value; $('text').value = ''; send(v); };
+$('wipe').onclick = async () => {
+  const r = await fetch(`/api/call/${id}/withdraw`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token})});
+  if (!r.ok) { $('status').textContent = 'Not deleted. Try again.'; return; }
+  clearInterval(timer); $('pad').hidden = true; $('transcript').textContent = ''; $('status').textContent = 'Call deleted';
+};
 $('hang').onclick = async () => { await fetch(`/api/call/${id}/end`, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({token})}); poll(); };
 // Speech to text in the browser (free; Chrome and Safari). Typing works everywhere.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
