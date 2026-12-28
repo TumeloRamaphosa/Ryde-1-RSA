@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Talk to StudBot</title>
+<meta name="description" content="Tell StudBot what you need, by voice or typing. A person at Studex reads every request.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#080605;--ink:#f6eadb;--soft:#bfa88d;--amber:#e0862a;--hot:#ffb257;--line:#3b2918;--paper:#fff8ee;--pen:#1d130a;--pale:#6d5945;--rule:#e3d2bb;--bad:#a8240f}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2{font:400 clamp(38px,5.4vw,60px)/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.02em;text-wrap:balance}h2{font-size:clamp(28px,3.2vw,38px)}
+.wrap{max-width:1240px;margin:auto;padding:0 max(16px,4vw)}
+header{padding:24px 0 20px;display:flex;flex-wrap:wrap;gap:10px 32px;align-items:end;justify-content:space-between}
+header p{color:var(--soft);max-width:52ch;font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+button,select,input,textarea{font:600 16px/1.3 Montserrat,system-ui,sans-serif;min-height:46px;border-radius:10px}
+button{cursor:pointer;border:1px solid var(--line);background:#17100a;color:var(--ink);padding:0 16px}
+button:hover{border-color:var(--amber)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.big{min-height:60px;border:0;background:var(--amber);color:#170d04;font-size:18px;font-weight:700;width:100%}
+.stage{border:1px solid var(--line);border-right:0;border-radius:18px 0 0 18px;overflow:hidden;background:#050403;display:flex;flex-direction:column}
+.bot{height:clamp(200px,32vw,330px);background:#050403 url(/static/studbot.jpg) center 42%/cover;position:relative}
+.bot::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 70%,#050403)}
+.bars{position:absolute;z-index:1;inset:auto 0 10px;display:flex;gap:5px;justify-content:center;align-items:center;height:34px;opacity:0}
+.bars i{width:5px;height:8px;border-radius:3px;background:var(--hot)}
+[data-state=speaking] .bars,[data-state=listening] .bars{opacity:1}[data-state=listening] .bars i{background:#fff}
+[data-state=speaking] .bars i,[data-state=listening] .bars i{animation:b .8s ease-in-out infinite alternate}
+.bars i:nth-child(2n){animation-delay:.2s!important}.bars i:nth-child(3n){animation-delay:.42s!important}@keyframes b{to{height:32px}}
+.pad{padding:6px clamp(16px,3vw,32px) 24px;display:grid;gap:14px}
+#state{color:var(--hot);font-size:14px;text-align:center;min-height:21px}
+#line{font-size:clamp(18px,2vw,22px);line-height:1.4;font-weight:600;text-align:center;text-wrap:pretty;min-height:4.2em}
+.stage input:not([type=checkbox]){width:100%;background:#120c07;color:var(--ink);border:1px solid #6b4722;padding:0 14px;font-weight:500}
+.stage label{display:grid;gap:6px;font-size:15px;font-weight:600}
+.agree{grid-template-columns:24px 1fr!important;gap:12px!important;font-weight:500!important;align-items:start}
+input[type=checkbox]{width:22px;height:22px;min-height:0;margin:1px 0 0;accent-color:var(--amber)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+#say{display:flex;gap:8px}#say input{flex:1}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.row button{font-size:14px;padding:0 13px}
+.note{color:var(--soft);font-size:14px;text-align:center}
+[data-state=listening] #mic{background:#fff}
+.sheet{background:var(--paper);color:var(--pen);color-scheme:light;border-radius:0 18px 18px 0;padding:clamp(20px,2.4vw,32px);display:flex;flex-direction:column;gap:16px}
+.sheet .lead,.hint{color:var(--pale);font-size:15px}
+.sheet fieldset{border:0;padding:0;margin:0;display:grid;gap:14px}
+.f{border-top:1px solid var(--rule);padding-top:12px;display:grid;gap:6px}.f>label,.f>span{font-weight:700}
+.sheet input:not([type=checkbox]),.sheet select,.sheet textarea{width:100%;background:#fff;color:var(--pen);border:1px solid #a58d70;padding:9px 12px;font-weight:500}
+.sheet textarea{min-height:76px;resize:vertical;field-sizing:content;max-height:240px}
+.new{animation:n 2.4s}@keyframes n{0%,40%{background:#ffe3bd}}
+.opts{display:flex;flex-wrap:wrap;gap:8px 18px}.opts label{display:flex;gap:9px;align-items:center;min-height:36px}
+.err{color:var(--bad);font-size:14px;font-weight:600}.err:empty{display:none}
+.sheet .big{margin-top:4px}
+footer{padding:26px 0 40px;color:var(--soft);font-size:14px;display:grid;gap:6px;max-width:80ch}a{color:var(--hot)}
+@media(max-width:860px){main{grid-template-columns:1fr}.stage{border-right:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0}.sheet{border-radius:0 0 18px 18px}}
+@media(max-width:480px){.two{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Tell StudBot what you need</h1>
+    <p>Five short questions, by voice or typing. StudBot fills in your request as you talk, and a person at Studex reads it.</p>
+  </header>
+  <main>
+    <div class="stage" id="stage" data-state="idle">
+      <div class="bot" role="img" aria-label="StudBot, a small black robot with glowing amber eyes"><div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <form class="pad" id="begin">
+        <div class="two">
+          <label>Your name <input id="who" maxlength="60" autocomplete="name" required></label>
+          <label>Company (optional) <input id="firm" maxlength="120" autocomplete="organization"></label>
+        </div>
+        <label class="agree"><input type="checkbox" id="agree" required><span>I agree that Studex saves this conversation as text and uses it to assess my request, contact me and prepare a quote (POPIA). I can ask to see, correct or delete it.</span></label>
+        <button class="big" id="go">Start talking</button>
+        <p class="note" id="bnote" role="status">StudBot is an AI. Turn your sound on.</p>
+      </form>
+      <div class="pad" id="talk" hidden>
+        <p id="state" role="status">Ready</p>
+        <p id="line" aria-live="polite"></p>
+        <button class="big" type="button" id="mic">Tap to talk</button>
+        <form id="say"><input id="box" maxlength="1000" autocomplete="off" placeholder="Type your answer" aria-label="Type your answer"><button id="send">Send</button></form>
+        <div class="row" id="asks"></div>
+        <div class="row"><button type="button" id="again">Say that again</button><button type="button" id="voice" aria-pressed="true">Voice on</button></div>
+        <p class="note" id="note" role="status"></p>
+      </div>
+    </div>
+    <form class="sheet" id="sheet" novalidate>
+      <h2 id="sh">Your request</h2>
+      <p class="lead" id="lead">This fills in as you talk. You can fix anything StudBot misheard.</p>
+      <fieldset id="fs" disabled>
+        <div class="f"><label for="goals">What you want to achieve</label><textarea id="goals" maxlength="2000"></textarea><p class="err" id="e-goals"></p></div>
+        <div class="f" role="group" aria-labelledby="bl"><span id="bl">What to build</span><div class="opts" id="build"></div><p class="err" id="e-build"></p></div>
+        <div class="f"><label for="requirements">What it should do</label><textarea id="requirements" maxlength="4000"></textarea></div>
+        <div class="two">
+          <div class="f"><label for="timeline">When</label><select id="timeline"></select><p class="err" id="e-timeline"></p></div>
+          <div class="f"><label for="budget">Budget</label><select id="budget"></select><p class="err" id="e-budget"></p></div>
+        </div>
+        <div class="two">
+          <div class="f"><label for="name">Name</label><input id="name" maxlength="80" autocomplete="name"><p class="err" id="e-name"></p></div>
+          <div class="f"><label for="company">Company</label><input id="company" maxlength="120" autocomplete="organization"></div>
+          <div class="f"><label for="email">Email</label><input id="email" type="email" maxlength="200" autocomplete="email"><p class="err" id="e-email"></p></div>
+          <div class="f"><label for="phone">WhatsApp or phone</label><input id="phone" type="tel" maxlength="30" autocomplete="tel"><p class="err" id="e-phone"></p></div>
+        </div>
+        <div class="f"><label for="country">Country</label><input id="country" maxlength="60" autocomplete="country-name"><p class="err" id="e-country"></p></div>
+        <p class="hint">Leave out passwords, keys and card numbers. No payment is taken here.</p>
+        <button class="big" id="submit">Send my request</button>
+        <p class="err" id="e-all" role="alert"></p>
+      </fieldset>
+    </form>
+  </main>
+  <footer>
+    <p>StudBot is an AI made by Studex. Your browser turns your speech into text, and some browsers use an online service for that. If you'd rather not, type instead.</p>
+    <p>Calling about something else? <a href="/call">Use the caller line</a>.</p>
+  </footer>
+</div>
+<script>
+const $=i=>document.getElementById(i),stage=$("stage");
+const OPT={build:{website:"Website",whatsapp_bot:"WhatsApp bot",agents:"AI agents",other:"Other"},
+ timeline:{asap:"As soon as possible","1_month":"Within 1 month","1_3_months":"1 to 3 months","3_plus_months":"3 months or more",flexible:"Flexible"},
+ budget:{under_1500:"Under R1,500","1500_3000":"R1,500 to R3,000","3000_5000":"R3,000 to R5,000","5000_15000":"R5,000 to R15,000","15000_plus":"R15,000 or more",unsure:"Not sure yet"}};
+const TEXT=["goals","requirements","timeline","budget"],CONTACT=["name","company","email","phone","country"];
+for(const k of ["timeline","budget"]){$(k).append(new Option("Choose",""));for(const v in OPT[k])$(k).append(new Option(OPT[k][v],v))}
+for(const v in OPT.build){const l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";c.value=v;l.append(c,OPT.build[v]);$("build").append(l)}
+let id,token,seen=0,busy=false,listening=false,voiceOn=true,done=false,sent=false,step=0,run=0,last={say:[],text:""},LINES={},tts=true,timer;
+const edited=new Set;$("fs").addEventListener("input",e=>edited.add(e.target.closest("#build")?"build":e.target.id));
+
+function mode(s,label){stage.dataset.state=s;$("state").textContent=(label||{idle:"Your turn",speaking:"StudBot is speaking",thinking:"Thinking",listening:"Listening"}[s])+(done?"":` · question ${Math.min(step+1,5)} of 5`);
+  $("mic").textContent=s==="listening"?"I'm done talking":s==="speaking"?"Interrupt and talk":"Tap to talk";$("mic").disabled=$("send").disabled=$("again").disabled=s==="thinking";
+  for(const b of $("asks").children)b.disabled=s==="thinking"}
+const note=x=>$("note").textContent=x||"",line=x=>$("line").textContent=x;
+async function api(path,body){const r=await fetch(path,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{});const d=await r.json().catch(()=>({}));d.http=r.status;return d}
+
+// StudBot's voice: recorded clips for its set lines, the server's voice for anything new, else words on screen
+const audio=new Audio;let quiet=()=>{};
+function hush(){run++;audio.pause();quiet();self.speechSynthesis?.cancel()}
+const playSrc=src=>new Promise(ok=>{quiet=()=>ok(true);audio.onended=()=>ok(true);audio.onerror=()=>ok(false);audio.src=src;audio.play().catch(e=>ok(e.name==="AbortError"))});
+async function fresh(text){if(!tts)return null;try{const r=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,token,text}),signal:AbortSignal.timeout(12000)});
+  if(r.ok)return URL.createObjectURL(await r.blob());if(r.status===503)tts=false}catch(e){}return null}
+async function speak(keys,extra){const me=++run;if(!voiceOn)return mode("idle");mode("speaking");let ok=true;
+  if(extra){const u=await fresh(extra);if(me!==run)return;if(u){await playSrc(u);URL.revokeObjectURL(u)}}
+  for(const k of keys){if(me!==run)return;ok=await playSrc(`/static/voice/${k}.mp3`)&&ok}
+  if(me!==run)return;if(!ok)note("The sound didn't play here, so read along instead.");mode("idle")}
+
+// the client sheet follows the interview, but never overwrites something the client typed
+function fill(st){const f=st.fields;for(const k of [...TEXT,...CONTACT])if(!edited.has(k)&&f[k]&&$(k).value!==f[k]){$(k).value=f[k];flash($(k))}
+  if(!edited.has("build"))for(const c of $("build").querySelectorAll("input"))if(c.checked!==f.build.includes(c.value)){c.checked=!c.checked;flash($("build"))}
+  step=st.step;if(st.done&&!done){done=true;asks();$("lead").textContent=st.person?"StudBot has stopped. Add your contact details and send this, so a person can reach you.":"Check this, add your contact details, then send it."}}
+function flash(e){e.classList.remove("new");void e.offsetWidth;e.classList.add("new")}
+function asks(){$("asks").replaceChildren(...(done?[]:["Are you a real person?","What does it cost?","I want to speak to a person"]).map(q=>{const b=document.createElement("button");b.type="button";b.textContent=q;b.onclick=()=>say(q);return b}))}
+
+$("begin").onsubmit=async e=>{e.preventDefault();$("go").disabled=true;
+  audio.src="/static/voice/hello.mp3";audio.muted=true;audio.play().then(()=>{audio.pause()},()=>{}).finally(()=>audio.muted=false); // a phone only allows sound that starts from a tap
+  let d;try{d=await api("/api/call/start",{kind:"intake",name:$("who").value,company:$("firm").value,consent:$("agree").checked})}catch(_){d={}}
+  if(!d.id){$("go").disabled=false;return $("bnote").textContent="StudBot can't be reached right now. Try again in a minute."}
+  id=d.id;token=d.token;$("begin").hidden=true;$("talk").hidden=false;$("fs").disabled=false;$("name").value=$("who").value;$("company").value=$("firm").value;$("mic").hidden=!SR;
+  if(!SR)note("This browser has no speech input. Type your answers, or open this page in Chrome.");
+  asks();last={say:["hello","q_goals"],text:d.greeting};line(d.greeting);seen=1;timer=setInterval(poll,2500);speak(last.say)};
+
+async function say(x){x=x.trim();if(!x||busy||sent)return;hush();busy=true;note("");$("box").value="";line(x);mode("thinking");
+  let d;try{d=await api(`/api/call/${id}/say`,{token,text:x})}catch(_){d={}}
+  busy=false;if(d.intake)fill(d.intake);
+  if(d.waiting){mode("idle");line("A person on our team has this conversation now. You can keep typing, or send your request.");return}
+  if(!d.reply){$("box").value=x;mode("idle");line(last.text);return note(d.error?`That didn't go through: ${d.error}.`:"That didn't go through. Your words are back in the box.")}
+  seen=Math.max(seen,d.n+1);last={say:d.say,text:d.reply,ack:d.ack};line(d.reply);await speak(d.say,d.ack)}
+async function poll(){if(busy||sent)return;let d;try{d=await api(`/api/call/${id}/poll?token=${encodeURIComponent(token)}&since=${seen}`)}catch(_){return}
+  if(busy||!d.turns)return;for(const t of d.turns){seen=Math.max(seen,t.n+1);if(t.who==="operator"){hush();last={say:[],text:t.text,ack:t.text};line(t.text);note("That message is from a person on our team.");speak([],t.text)}}
+  if(d.status!=="live"&&!sent){clearInterval(timer);note("Our team has ended this conversation.")}}
+
+// voice in: one tap, then it finishes by itself after a pause
+const SR=self.SpeechRecognition||self.webkitSpeechRecognition;let rec,heard="",pause;
+function listen(){hush();heard="";note("");rec=new SR;rec.lang="en-ZA";rec.continuous=rec.interimResults=true;listening=true;mode("listening");line("Go ahead.");
+  rec.onresult=e=>{if(!listening)return;heard=[...e.results].map(r=>r[0].transcript).join(" ");line(heard);clearTimeout(pause);pause=setTimeout(finish,2200)};
+  rec.onerror=e=>{if(e.error==="no-speech"||e.error==="aborted")return;listening=false;mode("idle");line(last.text);note(e.error==="not-allowed"?"The microphone is off for this page. Allow it, or type instead.":"The microphone didn't start. Try again, or type instead.")};
+  rec.onend=()=>listening&&finish();rec.start()}
+function finish(){if(!listening)return;listening=false;clearTimeout(pause);try{rec.stop()}catch(_){}
+  if(heard.trim())return say(heard);mode("idle");line(last.text);note("I didn't catch that. Tap and try again, or type.")}
+$("mic").onclick=()=>listening?finish():listen();
+$("say").onsubmit=e=>{e.preventDefault();if(listening){listening=false;clearTimeout(pause);try{rec.stop()}catch(_){}}say($("box").value)};
+$("again").onclick=()=>{hush();line(last.text);speak(last.say,last.ack)};
+$("voice").onclick=()=>{voiceOn=!voiceOn;$("voice").setAttribute("aria-pressed",voiceOn);$("voice").textContent=voiceOn?"Voice on":"Voice off";if(!voiceOn&&stage.dataset.state==="speaking"){hush();mode("idle")}};
+
+$("sheet").onsubmit=async e=>{e.preventDefault();document.querySelectorAll(".err").forEach(x=>x.textContent="");$("submit").disabled=true;
+  const f={build:[...$("build").querySelectorAll(":checked")].map(c=>c.value)};for(const k of [...TEXT,...CONTACT])f[k]=$(k).value;
+  let d;try{d=await api(`/api/call/${id}/submit`,{token,fields:f})}catch(_){d={}}
+  if(d.errors){$("submit").disabled=false;const ks=Object.keys(d.errors);for(const k of ks)$("e-"+k).textContent=d.errors[k];(ks[0]==="build"?$("build").querySelector("input"):$(ks[0])).focus();return}
+  if(!d.ok){$("submit").disabled=false;$("e-all").textContent="Your request didn't send. Check your connection and try again.";return}
+  sent=true;done=true;clearInterval(timer);if(listening){listening=false;clearTimeout(pause);try{rec.stop()}catch(_){}}hush();$("fs").disabled=true;$("submit").hidden=true;
+  $("sh").textContent="Request sent";$("lead").textContent=`Your reference is ${d.ref}. A person on our team will review it and contact you.`;
+  for(const i of ["mic","say","asks","again"])$(i).hidden=true;last={say:["sent"],text:LINES.sent};line(LINES.sent||"Your request is saved.");await speak(["sent"]);$("state").textContent="Finished"};
+fetch("/static/voice/lines.json").then(r=>r.json()).then(d=>LINES=d);
+</script>
+</body>
+</html>

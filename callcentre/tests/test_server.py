@@ -11,6 +11,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import intake  # noqa: E402
 import server  # noqa: E402
 
 
@@ -84,6 +85,32 @@ class OpenClawParseTest(unittest.TestCase):
             server.parse_openclaw(bad)
 
 
+class IntakeRulesTest(unittest.TestCase):
+    def test_budget_and_timeline(self):
+        for t, want in (("about R4,000", "3000_5000"), ("20k", "15000_plus"), ("no idea", "unsure"), ("between 2 and 3 thousand", "1500_3000"),
+                        ("R1 500", "1500_3000"), ("a bit", ""), ("15 000 rand", "5000_15000")):
+            self.assertEqual(intake.pick_budget(t), want, t)
+        for t, want in (("as soon as possible", "asap"), ("two weeks", "1_month"), ("three to six months", "3_plus_months"),
+                        ("no rush", "flexible"), ("next month", "1_month"), ("March", "")):
+            self.assertEqual(intake.pick_timeline(t), want, t)
+
+    def test_answers_are_not_mistaken_for_questions_or_a_request_to_stop(self):
+        for t in ("What I want is more sales", "Do a website and an app", "I want customers to talk to a person faster"):
+            self.assertFalse(intake.is_question(t), t)
+            self.assertFalse(intake.WANTS_PERSON.search(t), t)
+        for t in ("Can I speak to a person?", "I want to speak to a person", "I'd like to talk to someone please", "stop"):
+            self.assertTrue(intake.WANTS_PERSON.search(t), t)
+        self.assertTrue(intake.is_question("what does it cost"))
+
+    def test_model_sentence_is_kept_in_bounds(self):
+        for bad in ("It costs R500.", "Would you like more?", "We guarantee it.", "x" * 300):
+            self.assertEqual(intake.clean_ack(bad), "")
+
+    def test_every_line_has_a_clip(self):
+        for k in intake.LINES:
+            self.assertTrue((server.STATIC / "voice" / f"{k}.mp3").exists(), k)
+
+
 class HttpFlowTest(unittest.TestCase):
     """Caller places a call, agents answer (stubbed), supervisor switches agent and takes over."""
 
@@ -123,7 +150,7 @@ class HttpFlowTest(unittest.TestCase):
         return f"cc_session={tok}"
 
     def test_flow(self):
-        code, start = self.req("/api/call/start", {"name": "Thabo"})
+        code, start = self.req("/api/call/start", {"name": "Thabo", "consent": True})
         self.assertEqual(code, 200)
         cid, token = start["id"], start["token"]
 
@@ -166,6 +193,65 @@ class HttpFlowTest(unittest.TestCase):
         self.req(f"/api/call/{cid}/end", {"token": token})
         self.assertEqual(self.req(f"/api/call/{cid}/say", {"token": token, "text": "hello?"})[0], 409)
 
+    def test_consent_and_public_pages(self):
+        self.assertEqual(self.req("/api/call/start", {"name": "X"})[0], 400)
+        _, d = self.req("/api/call/start", {"name": "X", "consent": True})
+        self.assertIn("AI assistant", d["greeting"])
+        for path, needle in (("/", b"Tell StudBot"), ("/team", b"Sign in"), ("/static/voice/hello.mp3", b"ID3")):
+            with urllib.request.urlopen(self.base + path) as r:
+                self.assertIn(needle.lower(), r.read().lower(), path)
+        for path in ("/static/../server.py", "/static/index.html", "/static/voice/nope.mp3"):
+            self.assertIn(self.req(path)[0], (401, 404), path)
+        self.assertEqual(self.req("/api/tts", {"text": "hi"})[0], 404)  # needs a live call
+
+    def test_voice_intake(self):
+        _, d = self.req("/api/call/start", {"kind": "intake", "name": "Thabo", "company": "Demo Co", "consent": True})
+        cid, tok = d["id"], d["token"]
+        self.assertIn("an AI made by Studex", d["greeting"])
+
+        def say(t):
+            return self.req(f"/api/call/{cid}/say", {"token": tok, "text": t})[1]
+        n = len(self.prompts)
+        r = say("Are you a real person?")
+        self.assertEqual((r["say"], r["intake"]["step"]), (["ai", "q_goals"], 0))
+        self.assertEqual(say("How much does it cost?")["say"], ["price", "q_goals"])
+        say("Answer customers faster. My password is hunter2")
+        r = say("A WhatsApp bot and maybe a website")
+        self.assertEqual(r["intake"]["fields"]["build"], ["website", "whatsapp_bot"])
+        say("It must check orders. I decide.")
+        say("in two months")
+        r = say("around 10 thousand")
+        f = r["intake"]["fields"]
+        self.assertEqual((f["timeline"], f["budget"], r["say"]), ("1_3_months", "5000_15000", ["done"]))
+        self.assertNotIn("hunter2", json.dumps(self.app.store.get(cid)))
+        self.assertEqual(len(self.prompts), n)  # agents with tools never answer the public intake
+
+        code, bad = self.req(f"/api/call/{cid}/submit", {"token": tok, "fields": {**f, "email": "nope"}})
+        self.assertEqual((code, set(bad["errors"])), (422, {"email", "phone", "country"}))
+        good = {**f, "email": "t@example.com", "phone": "+27 82 000 0000", "country": "South Africa"}
+        code, ok = self.req(f"/api/call/{cid}/submit", {"token": tok, "fields": good})
+        self.assertEqual((code, ok["ok"]), (200, True))
+        self.assertEqual(self.req(f"/api/call/{cid}/submit", {"token": tok, "fields": good})[1], ok)
+        _, seen = self.req(f"/api/calls/{cid}", cookie=self.supervisor_cookie())
+        row = seen["intake"]["notion_preview"]
+        self.assertEqual((row["Status"], row["Company"]), ("Pending KYC", "Demo Co"))
+        self.assertNotIn("example.com", json.dumps(row))
+
+    def test_intake_person_and_model_sentence(self):
+        server.MODEL_BRIDGE_URL, server.MODEL_BRIDGE_KEY = "https://b.example", "k"
+        self.app.store.runners["bridge"] = lambda prompt, cid: "Faster replies make a real difference."
+        try:
+            _, d = self.req("/api/call/start", {"kind": "intake", "name": "A", "consent": True})
+            p = f"/api/call/{d['id']}/say"
+            _, r = self.req(p, {"token": d["token"], "text": "Reply to clients faster"})
+            self.assertEqual((r["ack"], r["say"]), ("Faster replies make a real difference.", ["q_build"]))
+            _, r = self.req(p, {"token": d["token"], "text": "Can I speak to a person?"})
+            self.assertEqual((r["say"], r["intake"]["person"]), (["person"], True))
+            self.assertEqual(self.app.store.get(d["id"])["mode"], "human")
+        finally:
+            server.MODEL_BRIDGE_URL = server.MODEL_BRIDGE_KEY = ""
+            del self.app.store.runners["bridge"]
+
     def test_phone_bridge(self):
         server.BRIDGE_TOKEN = "bt"
         try:
@@ -196,10 +282,6 @@ class HttpFlowTest(unittest.TestCase):
             self.assertIn(b"not set up", e.read())
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class BridgeRunnerTest(unittest.TestCase):
     def test_no_default_supervisor(self):
         import importlib, os
@@ -228,3 +310,7 @@ class BridgeRunnerTest(unittest.TestCase):
         server.MODEL_BRIDGE_KEY = ""
         with self.assertRaises(RuntimeError):
             server.run_bridge("hi", "c1", fetch=fetch)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -5,7 +5,7 @@
 FROM python:3.12-slim
 RUN useradd -m callcentre
 WORKDIR /app
-COPY server.py ./
+COPY server.py intake.py ./
 COPY static ./static
 USER callcentre
 ENV CALLCENTRE_DATA=/home/callcentre/data PORT=8080

@@ -11,7 +11,8 @@ switch the answering agent or take the call over as a person.
 - **Phone line (hook only):** `POST /api/bridge/turn` lets an existing telephony bridge (for example
   the Twilio bridge on the VPS) send each caller utterance here and speak back the reply, so phone
   calls show up in the command centre too. Disabled until `CALLCENTRE_BRIDGE_TOKEN` is set.
-- **Supervisor:** `/` needs Google sign-in; only emails in `CALLCENTRE_ALLOWED_EMAILS`
+- **Front page (`/`):** StudBot runs the Hermes intake by voice or typing. See "Voice intake" below.
+- **Supervisor:** `/team` needs Google sign-in; only emails in `CALLCENTRE_ALLOWED_EMAILS`
   (set per mech; no default) get in.
 
 ## Run on the Mac mini
@@ -19,7 +20,7 @@ switch the answering agent or take the call over as a person.
 ```bash
 cd callcentre
 python3 server.py --check-google      # validates the Google client JSON, prints the redirect URI to register
-python3 server.py                     # http://127.0.0.1:8790  (caller line: /call)
+python3 server.py                     # http://127.0.0.1:8790  (front page /, command centre /team, caller line /call)
 python3 server.py --dev-login         # local only: adds /auth/dev to sign in without Google for testing
 python3 -m unittest discover -s tests
 ```
@@ -80,3 +81,19 @@ Each client (mech) gets its own call centre with its own supervisors, data folde
 
 Browser text-to-speech (`/api/tts`) still needs macOS `say`; in a container the caller page falls back
 to the browser's own voice.
+
+
+## Voice intake (front page)
+
+StudBot asks five set questions (goals, what to build, what it should do, timeline, budget). The sheet beside it
+fills in from the answers, the client corrects it, adds contact details and sends it. The option values match the
+hermes-intake form. It asks for consent first, says it is an AI, and stops for a person when asked.
+
+| Part | How it works |
+|---|---|
+| Questions | Fixed in `intake.py`, each with a recorded clip in `static/voice/` (Kokoro, voice `bm_george`, speed 0.94) |
+| Brain | Optional. With `CALLCENTRE_MODEL_BRIDGE_*` set, the model adds one sentence that responds to the client. Hermes and OpenClaw are never used here, because they have tools and this page is public |
+| Live voice | Optional. `pip install kokoro-onnx soundfile`, ffmpeg, and `CALLCENTRE_KOKORO_MODEL` / `CALLCENTRE_KOKORO_VOICES` pointing at the files from the kokoro-onnx `model-files-v1.0` release. Without it, new sentences appear as text only |
+| Client sheet | Saved with the call under `CALLCENTRE_DATA` and shown in `/team`, with a preview of its Mechs row (`Pending KYC`, basics only). Nothing is sent to Notion |
+
+To change a question, edit `static/voice/lines.json` and record the clip again with the same voice.

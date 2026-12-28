@@ -20,3 +20,10 @@ Newest at the bottom. Times are UTC.
 - Verified: `python3 -m pytest callcentre/tests` 11 passed; server started as the container command runs it, `/api/call/start` and `/call` answered. Docker build not run (no Docker daemon here).
 - Blocker: none. Needs the owner's sign-off on the PR.
 
+
+## 2026-12-28 09:53 · Claude (cloud) · StudBot voice front page
+- Added the call centre's public front page (`/`): StudBot asks the Hermes intake questions by voice, fills in a client sheet, and the client confirms it. The command centre moved from `/` to `/team`.
+- Changed: `callcentre/server.py`, `intake.py`, `static/front.html`, `static/voice/`, `static/call.html`, `static/index.html`, tests, docs; `studbot/interview/` (sample interview demo). Partner names removed from `STATUS.md`.
+- Verified: 18 tests pass; a full typed intake in headless Chrome with recorded and live Kokoro speech, a stubbed model bridge, and the sheet showing in `/team`.
+- Not verified: a real microphone, a phone, a real model, the phone line, Google sign-in on `/team`.
+- Not done: no deployment, no Notion write, no outgoing calls. See `callcentre/HANDOFF.md`.
