@@ -7,6 +7,7 @@
 | Claude (cloud) | agent/claude/callcentre-upgrade | Call centre per mech: model-bridge agent, container, no default supervisor, scrub public status | In review | 2026-12-22 19:55 |
 | Claude (studio host, Phatu) | claude/studio-access (PR #7) | Studex Studio: Doop, OpenHiggsfield, LiteLLM gateway, integrations | Live on tailnet; see studio/README.md | 2026-12-17 18:05 |
 | Claude (cloud) | agent/claude/hermes-voice-front | StudBot voice front page: Hermes intake by voice, client sheet, handoff | In review | 2026-12-28 09:53 |
+| Claude (cloud) | agent/claude/speaking-mechs | Company mechs that speak: page, approved answers, handover to the client sheet. Tasks for others in `callcentre/MECHS.md` | Ready for others to continue | 2026-12-28 12:22 |
 
 ## Waiting on Tumelo
 - **Call centre token to Kimi:** the token is (path kept off the public repo) (600), already loaded by (path kept off the public repo). Bridge verified 2026-12-17 18:10: 401 without token, live Hermes reply with it, locally and over tailnet the call-centre port. Tailnet one-time link was declined; Tumelo copies the file to (path kept off the public repo) on the VPS, or names another route.

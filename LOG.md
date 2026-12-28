@@ -31,3 +31,9 @@ Newest at the bottom. Times are UTC.
 ## 2026-12-28 12:17 · Claude (cloud) · Safety fixes from Hermes's review
 - Phone consent before saving, withdrawal and deletion, saved calls reload after a restart, a client isolation test, and `callcentre/BRAIN.md` (new-one contract, not connected).
 - Verified: 22 tests pass. Not verified: a real phone call.
+
+## 2026-12-28 12:22 · Claude (cloud) · Speaking mechs
+- Added `/mech/<id>`: a company mech that talks by voice or text, answers only from approved facts, never gives a price, and passes enquiries into the client sheet. Files: `callcentre/mech.py`, `mechs/`, `MECHS.md`, `static/front.html`.
+- Verified: 26 tests pass, and a full typed conversation in headless Chrome with spoken Kokoro lines.
+- Not verified: a real microphone or phone. The facts are placeholders and the picture is a stand-in.
+- Owner decisions on voice, brain and art are at the top of `callcentre/MECHS.md`.
