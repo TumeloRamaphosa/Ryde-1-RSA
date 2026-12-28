@@ -37,3 +37,8 @@ Newest at the bottom. Times are UTC.
 - Verified: 26 tests pass, and a full typed conversation in headless Chrome with spoken Kokoro lines.
 - Not verified: a real microphone or phone. The facts are placeholders and the picture is a stand-in.
 - Owner decisions on voice, brain and art are at the top of `callcentre/MECHS.md`.
+
+## 2026-12-28 12:30 · Claude (cloud) · Speaking mechs page
+- Added `studbot/hangar/`: pick a mech and talk to it, on the original StudBot voice code. Start with its README.
+- Verified in headless Chrome with a stand-in model: switching mechs, separate brains, price guard, no overflow on a phone width.
+- Not verified: a real microphone, or live Claude replies.
