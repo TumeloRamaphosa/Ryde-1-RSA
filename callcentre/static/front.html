@@ -72,7 +72,7 @@ footer{padding:26px 0 40px;color:var(--soft);font-size:14px;display:grid;gap:6px
         </div>
         <label class="agree"><input type="checkbox" id="agree" required><span>I agree that Studex saves this conversation as text and uses it to assess my request, contact me and prepare a quote (POPIA). I can ask to see, correct or delete it.</span></label>
         <button class="big" id="go">Start talking</button>
-        <p class="note" id="bnote" role="status">StudBot is an AI. Turn your sound on.</p>
+        <p class="note" id="bnote" role="status">StudBot is an AI. You can delete the conversation at any time.</p>
       </form>
       <div class="pad" id="talk" hidden>
         <p id="state" role="status">Ready</p>
@@ -82,6 +82,7 @@ footer{padding:26px 0 40px;color:var(--soft);font-size:14px;display:grid;gap:6px
         <div class="row" id="asks"></div>
         <div class="row"><button type="button" id="again">Say that again</button><button type="button" id="voice" aria-pressed="true">Voice on</button></div>
         <p class="note" id="note" role="status"></p>
+        <div class="row" id="wipe"><button type="button" id="del">Delete my conversation</button><span id="sure" hidden class="row"><button type="button" id="delyes">Yes, delete it</button><button type="button" id="delno">Keep it</button></span></div>
       </div>
     </div>
     <form class="sheet" id="sheet" novalidate>
@@ -187,6 +188,11 @@ $("sheet").onsubmit=async e=>{e.preventDefault();document.querySelectorAll(".err
   sent=true;done=true;clearInterval(timer);if(listening){listening=false;clearTimeout(pause);try{rec.stop()}catch(_){}}hush();$("fs").disabled=true;$("submit").hidden=true;
   $("sh").textContent="Request sent";$("lead").textContent=`Your reference is ${d.ref}. A person on our team will review it and contact you.`;
   for(const i of ["mic","say","asks","again"])$(i).hidden=true;last={say:["sent"],text:LINES.sent};line(LINES.sent||"Your request is saved.");await speak(["sent"]);$("state").textContent="Finished"};
+$("del").onclick=()=>{$("del").hidden=true;$("sure").hidden=false;$("delyes").focus()};$("delno").onclick=()=>{$("sure").hidden=true;$("del").hidden=false};
+$("delyes").onclick=async()=>{let d;try{d=await api(`/api/call/${id}/withdraw`,{token})}catch(_){d={}}
+  if(!d.deleted){$("delno").onclick();return note("That didn't go through. Try again in a minute.")}
+  sent=done=true;clearInterval(timer);if(listening){listening=false;clearTimeout(pause);try{rec.stop()}catch(_){}}hush();$("sheet").reset();$("fs").disabled=true;
+  for(const i of ["mic","say","asks","again","voice","wipe"])$(i).hidden=true;$("sh").textContent="Your request";$("lead").textContent="Nothing is saved.";stage.dataset.state="idle";$("state").textContent="Deleted";note("");line("Your conversation and request are deleted. Reload the page to start again.")};
 fetch("/static/voice/lines.json").then(r=>r.json()).then(d=>LINES=d);
 </script>
 </body>

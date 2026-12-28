@@ -266,6 +266,10 @@ class HttpFlowTest(unittest.TestCase):
             self.assertEqual(breq("/api/bridge/turn", {"call_ref": "CA1", "text": "hi"}, "wrong")[0], 401)
             _, first = breq("/api/bridge/turn", {"call_ref": "CA1", "from": "+2782", "text": ""})
             self.assertIn("Global Markets", first["reply"])
+            self.assertIn("yes or no", first["reply"])
+            n = len(self.prompts)
+            _, r = breq("/api/bridge/turn", {"call_ref": "CA1", "text": "yes, that's fine"})
+            self.assertEqual(len(self.prompts), n)  # the consent answer never reaches an agent
             _, r = breq("/api/bridge/turn", {"call_ref": "CA1", "text": "book a ride"})
             self.assertEqual((r["reply"], r["id"]), ("hermes reply", first["id"]))
             self.assertEqual(self.app.store.get(first["id"])["channel"], "phone")
@@ -273,6 +277,59 @@ class HttpFlowTest(unittest.TestCase):
             self.assertEqual(self.app.store.get(first["id"])["status"], "ended")
         finally:
             server.BRIDGE_TOKEN = ""
+
+    def files(self, cid):
+        return list((self.app.store.data_dir / "calls").glob(f"*{cid}*"))
+
+    def test_phone_refusal_saves_nothing(self):
+        store = self.app.store
+        call = store.for_bridge("CA-no", "+27")
+        store.caller_says(call, "what is this about")   # unclear: asked once more
+        r = store.caller_says(call, "no thanks")
+        self.assertIn("won't save", r["reply"])
+        self.assertEqual(store.caller_says(call, "book a ride")["reply"], "hermes reply")
+        self.assertEqual(self.files(call["id"]), [])
+        store.update(call, status="ended")
+        self.assertIsNone(store.get(call["id"]))
+        other = store.for_bridge("CA-maybe", "+27")
+        store.caller_says(other, "hmm")
+        self.assertIn("won't save", store.caller_says(other, "hmm")["reply"])  # never treat silence as yes
+
+    def test_withdraw_deletes(self):
+        _, d = self.req("/api/call/start", {"kind": "intake", "name": "A", "consent": True})
+        cid, tok = d["id"], {"token": d["token"]}
+        self.req(f"/api/call/{cid}/say", {**tok, "text": "Grow sales"})
+        call = self.app.store.get(cid)
+        self.assertEqual(len(self.files(cid)), 1)
+        self.assertEqual(self.req(f"/api/call/{cid}/withdraw", tok), (200, {"ok": True, "deleted": True}))
+        self.app.store._persist(call)  # a late write must not bring it back
+        self.assertEqual(self.files(cid), [])
+        self.assertEqual(self.req(f"/api/call/{cid}/say", {**tok, "text": "hi"})[0], 404)
+        self.assertEqual(self.req(f"/api/calls/{cid}", cookie=self.supervisor_cookie())[0], 404)
+
+    def test_one_client_cannot_reach_another(self):
+        _, a = self.req("/api/call/start", {"kind": "intake", "name": "A", "consent": True})
+        _, b = self.req("/api/call/start", {"kind": "intake", "name": "B", "consent": True})
+        for action in ("say", "submit", "withdraw", "end"):
+            self.assertEqual(self.req(f"/api/call/{b['id']}/{action}", {"token": a["token"], "text": "x", "fields": {}})[0], 404, action)
+        self.assertEqual(self.req(f"/api/call/{b['id']}/poll?token={a['token']}")[0], 404)
+        self.assertEqual(self.req("/api/tts", {"id": b["id"], "token": a["token"], "text": "x"})[0], 404)
+        self.assertEqual(self.app.store.get(b["id"])["status"], "live")
+
+    def test_restart_brings_calls_back(self):
+        root = Path(tempfile.mkdtemp())
+        one = server.CallStore(root, {"hermes": lambda p, c: "ok"})
+        fresh, old = one.start("Now", kind="intake"), one.start("Then", kind="intake")
+        one.caller_says(fresh, "Grow sales")
+        old["turns"][-1]["at"] -= 3 * 3600
+        one._persist(old)
+        (root / "calls" / "broken.json").write_text("{")
+        two = server.CallStore(root, {"hermes": lambda p, c: "ok"})
+        self.assertEqual(two.get(old["id"])["status"], "ended")
+        again = two.get(fresh["id"])
+        self.assertEqual((again["status"], again["token"]), ("live", fresh["token"]))
+        self.assertEqual(two.caller_says(again, "a website")["intake"]["step"], 2)
+        self.assertEqual(one._file(fresh).stat().st_mode & 0o777, 0o600)
 
     def test_login_without_client_file_explains(self):
         try:

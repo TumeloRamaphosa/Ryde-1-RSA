@@ -8,7 +8,7 @@ no keys, addresses, machine names, client names or partner names.
 ```bash
 git fetch origin && git checkout agent/claude/hermes-voice-front
 cd callcentre
-python3 -m unittest discover -s tests       # 18 tests, no installs needed
+python3 -m unittest discover -s tests       # 22 tests, no installs needed
 python3 server.py --dev-login               # http://127.0.0.1:8790  ->  /  and  /auth/dev
 ```
 
@@ -23,6 +23,7 @@ Nothing merges, deploys, calls anyone or spends money without the owner's typed 
 | 2 | Limits before it goes public: calls per visitor, live calls at once, daily model budget, abandoned calls close themselves | Claude Code | Tests show the limits hold |
 | 3 | Privacy notice page linked from the consent box, a retention period, and deletion on request | Claude Code, owner approves wording | Linked and approved |
 | 4 | Notion: after a supervisor presses Approve, create one Mechs row from `notion_preview`, once only | Hermes | A made-up client creates exactly one `Pending KYC` row |
+| 4b | Connect the new-one brain. Contract and checks: `BRAIN.md` | Claude Code | The four checks in `BRAIN.md` pass |
 | 5 | Join up with the live hermes-intake site, which already has `/api/submit` and `/api/voice-intake`. Get its full source with the Vercel CLI first | Claude Code | One intake, one place where requests land |
 | 6 | Public address, then a "Talk to StudBot" button on the main site | Owner approves | Tasks 2 and 3 done first |
 | 7 | Outgoing calls through the phone bridge, only to clients who asked for a call | OpenClaw | AI disclosure and consent are spoken first; one approved test call |
@@ -30,6 +31,7 @@ Nothing merges, deploys, calls anyone or spends money without the owner's typed 
 
 ## Known gaps
 
-- Calls live in memory: restarting the server drops live calls from `/team`, though their files stay on disk.
+- A phone caller can refuse saving, but can only withdraw later by asking a person. The web pages have a delete button.
+- Deleting removes this server's copy. Backups and anything already copied elsewhere need their own deletion step.
 - `/team` does not yet send an alert when a client asks for a person.
 - The questions are in English only.

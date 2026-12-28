@@ -63,6 +63,11 @@ verified email, expiry) with Google before letting anyone in.
 
 ## Safety notes
 
+- **Consent:** web callers tick a box. Phone callers are asked, and nothing is written until they say yes. A no, or two unclear
+  answers, means the call carries on unsaved and is dropped when it ends.
+- **Withdrawal:** `POST /api/call/<id>/withdraw` deletes the conversation from disk and memory. Both web pages have a button.
+- **Restarts:** saved calls come back into `/team`. A call active in the last two hours can carry on.
+
 - Public callers reach agents that have tools. The prompt forbids file changes and internal details,
   but keep the server on 127.0.0.1 or the tailnet until it has been tested with real callers.
 - Transcripts are stored locally under `CALLCENTRE_DATA`, not in either vault.

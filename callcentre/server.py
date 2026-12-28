@@ -10,6 +10,7 @@ Caller side (public, no sign-in):
   POST /api/call/<id>/say            {"token", "text"} -> {"reply"} or {"waiting": true}
   GET  /api/call/<id>/poll           ?token=..&since=N -> {"turns", "status", "mode"}
   POST /api/call/<id>/end            {"token"}
+  POST /api/call/<id>/withdraw       {"token"} -> deletes the saved conversation
   POST /api/tts                      {"id", "token", "text"} -> audio/mpeg (Kokoro, or macOS say)
 
 Phone bridge (an existing telephony bridge, e.g. the Twilio bridge on the VPS, calls this):
@@ -37,6 +38,7 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -91,6 +93,8 @@ KOKORO_VOICE = os.environ.get("CALLCENTRE_KOKORO_VOICE", "bm_george")
 SESSION_TTL = 12 * 3600
 MAX_TEXT = 1000
 MAX_TURNS = 80
+RESUME_WITHIN = 2 * 3600  # after a restart, a call this recent can carry on
+ASK_CONSENT = "May I save this call as text so our team can follow up? Please say yes or no."
 AGENTS = ("hermes", "openclaw", "bridge")
 DEFAULT_AGENT = os.environ.get("CALLCENTRE_DEFAULT_AGENT", "hermes")
 if DEFAULT_AGENT not in AGENTS:
@@ -326,11 +330,56 @@ class CallStore:
         self.runners = runners or RUNNERS
         self.bridge_refs: dict[str, str] = {}
         data_dir.mkdir(parents=True, exist_ok=True)
+        self._load()
+
+    def _file(self, call: dict) -> Path:
+        day = time.strftime("%Y-%m-%d", time.localtime(call["started"]))
+        return self.data_dir / "calls" / f"{day}-{call['id']}.json"
 
     def _persist(self, call: dict) -> None:
-        day = time.strftime("%Y-%m-%d", time.localtime(call["started"]))
-        (self.data_dir / "calls").mkdir(exist_ok=True)
-        (self.data_dir / "calls" / f"{day}-{call['id']}.json").write_text(json.dumps(call, indent=1))
+        # Nothing reaches the disk before the caller agrees, or after they withdraw.
+        if not call["consent_at"] or call.get("withdrawn"):
+            return
+        f = self._file(call)
+        f.parent.mkdir(mode=0o700, exist_ok=True)
+        tmp = f.with_suffix(".tmp")  # replace in one step, so a crash can't leave half a call
+        tmp.touch(mode=0o600)
+        tmp.write_text(json.dumps({k: v for k, v in call.items() if k != "busy"}, indent=1))
+        tmp.replace(f)
+
+    def _load(self) -> None:
+        """Bring saved calls back after a restart. Old live calls are closed, recent ones carry on."""
+        for f in sorted((self.data_dir / "calls").glob("*.json")):
+            try:
+                call = json.loads(f.read_text())
+                last = call["turns"][-1]["at"] if call["turns"] else call["started"]
+                call.setdefault("kind", "call")
+                call["consent_at"] = call.get("consent_at") or call["started"]  # saved before consent was recorded
+                if not (call["id"] and call["token"] and call["status"]):
+                    continue
+            except (OSError, ValueError, KeyError, TypeError, IndexError):
+                print(f"skipped an unreadable saved call: {f.name}", file=sys.stderr)
+                continue
+            if call["status"] == "live" and time.time() - last > RESUME_WITHIN:
+                call.update(status="ended", ended=last)
+            self.calls[call["id"]] = call
+            if call.get("ref") and call["status"] == "live":
+                self.bridge_refs[call["ref"]] = call["id"]
+
+    def withdraw(self, call: dict) -> None:
+        """The caller takes their permission back: delete the conversation from disk and from memory."""
+        with self.lock:
+            call.update(withdrawn=True, status="ended", ended=time.time(), turns=[])
+            call.pop("intake", None)
+            self._file(call).unlink(missing_ok=True)
+            self.calls.pop(call["id"], None)
+            self.bridge_refs.pop(call.get("ref"), None)
+
+    def _drop_unsaved(self, call: dict) -> None:
+        """A call that ended without permission to save it isn't kept in memory either."""
+        if call["status"] != "live" and not call["consent_at"]:
+            self.calls.pop(call["id"], None)
+            self.bridge_refs.pop(call.get("ref"), None)
 
     def _add(self, call: dict, who: str, text: str, **extra) -> dict:
         turn = {"n": len(call["turns"]), "who": who, "text": text, "at": time.time(), **extra}
@@ -345,12 +394,14 @@ class CallStore:
             call = self.start(caller, channel="phone")
             with self.lock:
                 self.bridge_refs[ref] = call["id"]
+                call["ref"] = ref
         return call
 
     def start(self, caller: str, agent: str = "", channel: str = "web", kind: str = "call", company: str = "") -> dict:
         agent = agent or DEFAULT_AGENT
         cid = secrets.token_hex(6)
         greeting = (intake.words(["hello", "q_goals"]) if kind == "intake" else
+                    f"Hello, you have reached {ORG}. I'm an AI assistant. {ASK_CONSENT}" if channel == "phone" else
                     f"Hello, you have reached {ORG}. I'm an AI assistant, and this call is saved as text "
                     "for our team. How can I help you today?")
         call = {"id": cid, "token": secrets.token_urlsafe(18), "caller": caller[:60] or "Caller",
@@ -368,7 +419,7 @@ class CallStore:
         return self.calls.get(cid)
 
     def public(self, call: dict) -> dict:
-        return {k: v for k, v in call.items() if k != "token"}
+        return {k: v for k, v in call.items() if k not in ("token", "ref")}
 
     def _intake_says(self, call: dict, text: str) -> dict:
         """One turn of the Hermes intake. The next question is fixed; a model only adds a sentence."""
@@ -394,6 +445,8 @@ class CallStore:
         reply = " ".join(x for x in (ack, intake.words(keys)) if x)
         with self.lock:
             call["busy"] = False
+            if call.get("withdrawn"):
+                raise ValueError("this conversation was deleted")
             turn = self._add(call, "agent", reply, agent="studbot")
             if st["person"]:
                 call["mode"] = "human"
@@ -414,8 +467,29 @@ class CallStore:
                 self._persist(call)
             return {"ok": True, "ref": "HRM-" + call["id"][:6].upper()}
 
+    def _phone_consent(self, call: dict, text: str) -> dict:
+        """A phone caller says yes or no to saving before anything else happens. No agent sees this turn."""
+        no = re.search(r"\b(no|nope|nah|don'?t|do not|not|never|rather not|nee)\b", text, re.I)
+        yes = re.search(r"\b(yes|yeah|yep|sure|okay|ok|fine|please do|go ahead|agree|ja|yebo)\b", text, re.I)
+        with self.lock:
+            if no or (not yes and call.get("asked_twice")):
+                call["consent"] = "refused"
+                reply = "No problem, I won't save this call. How can I help you today?"
+            elif yes:
+                call.update(consent="given", consent_at=time.time())
+                reply = "Thank you. How can I help you today?"
+            else:
+                call["asked_twice"] = True
+                reply = "Sorry, I need a yes or a no first. " + ASK_CONSENT
+            self._add(call, "caller", text)
+            turn = self._add(call, "agent", reply, agent="consent")
+            self._persist(call)
+        return {"reply": reply, "agent": "consent", "n": turn["n"]}
+
     def caller_says(self, call: dict, text: str) -> dict:
         text = intake.scrub(text)
+        if call["channel"] == "phone" and not call.get("consent") and call["status"] == "live" and call["mode"] == "ai":
+            return self._phone_consent(call, text)
         if call.get("kind") == "intake":
             if call["status"] != "live":
                 raise ValueError("call has ended")
@@ -442,6 +516,8 @@ class CallStore:
                 errors.append(f"{a}: {e}")
                 continue
             with self.lock:
+                if call.get("withdrawn"):
+                    raise ValueError("this conversation was deleted")
                 if errors:
                     self._add(call, "system", "Fell back to " + a + " after: " + "; ".join(errors))
                 turn = self._add(call, "agent", reply, agent=a)
@@ -469,6 +545,7 @@ class CallStore:
             if changes.get("status") == "ended":
                 call["ended"] = time.time()
             self._persist(call)
+            self._drop_unsaved(call)
 
 
 # --------------------------------------------------------------------------- TTS
@@ -760,6 +837,9 @@ def make_handler(app: App):
                     raw = data.get("fields")
                     out = app.store.submit(call, raw if isinstance(raw, dict) else {})
                     return self._json(422 if "errors" in out else 200, out)
+                if parts[4] == "withdraw":
+                    app.store.withdraw(call)
+                    return self._json(200, {"ok": True, "deleted": True})
                 if parts[4] == "end":
                     app.store.update(call, status="ended")
                     return self._json(200, {"ok": True})

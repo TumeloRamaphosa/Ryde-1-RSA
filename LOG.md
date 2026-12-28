@@ -27,3 +27,7 @@ Newest at the bottom. Times are UTC.
 - Verified: 18 tests pass; a full typed intake in headless Chrome with recorded and live Kokoro speech, a stubbed model bridge, and the sheet showing in `/team`.
 - Not verified: a real microphone, a phone, a real model, the phone line, Google sign-in on `/team`.
 - Not done: no deployment, no Notion write, no outgoing calls. See `callcentre/HANDOFF.md`.
+
+## 2026-12-28 12:17 · Claude (cloud) · Safety fixes from Hermes's review
+- Phone consent before saving, withdrawal and deletion, saved calls reload after a restart, a client isolation test, and `callcentre/BRAIN.md` (new-one contract, not connected).
+- Verified: 22 tests pass. Not verified: a real phone call.
