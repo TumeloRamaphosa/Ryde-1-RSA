@@ -35,7 +35,7 @@ async function loadCalls() {
   if (!d.calls.length) return;
   $('calls').innerHTML = d.calls.map(c => `<div class="item ${c.id === sel ? 'sel' : ''}" data-id="${c.id}">
     <strong>${esc(c.caller)}</strong><span class="pill ${c.status === 'live' ? 'live' : ''}">${c.status}</span>
-    <span class="pill">${c.kind === "intake" ? "intake" : c.channel === "phone" ? "phone" : "web"}</span><span class="pill ${c.mode === 'human' ? 'human' : ''}">${c.mode === 'human' ? 'operator' : esc(c.agent)}</span>
+    <span class="pill">${c.kind === "intake" || c.kind === "mech" ? c.kind : c.channel === "phone" ? "phone" : "web"}</span><span class="pill ${c.mode === 'human' ? 'human' : ''}">${c.mode === 'human' ? 'operator' : esc(c.agent)}</span>
     <small>${t(c.started)} · ${c.turns} turns · ${esc(c.last)}</small></div>`).join('');
   document.querySelectorAll('.item').forEach(el => el.onclick = () => { sel = el.dataset.id; loadCall(); loadCalls(); });
 }
@@ -54,7 +54,7 @@ async function loadCall() {
       (it.notion_preview ? `<strong>Mechs register row (preview, not sent)</strong><dl>${rows(it.notion_preview)}</dl>` : '');
   }
   const box = $('transcript'), atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
-  box.innerHTML = call.turns.map(x => `<div class="turn ${x.who}"><div class="meta">${x.who === 'agent' ? esc(x.agent || 'agent') : x.who === 'operator' ? 'you (' + esc(x.by || 'operator') + ')' : x.who} · ${t(x.at)}</div>${esc(x.text)}</div>`).join('');
+  box.innerHTML = call.turns.map(x => `<div class="turn ${x.who}"><div class="meta">${x.who === 'agent' ? esc(x.agent || 'agent') : x.who === 'operator' ? 'you (' + esc(x.by || 'operator') + ')' : x.who} · ${t(x.at)}${x.source ? ' · source: ' + esc(x.source) : x.fact === null ? ' · no approved answer used' : ''}</div>${esc(x.text)}</div>`).join('');
   if (atBottom) box.scrollTop = box.scrollHeight;
 }
 $('agent').onchange = async () => { await api(`/api/calls/${sel}/agent`, {agent: $('agent').value}); loadCall(); };

@@ -1,0 +1,107 @@
+[
+ {
+  "id": "studbot",
+  "name": "StudBot",
+  "role": "Your guide to Studex",
+  "img": "images/studbot.jpg",
+  "alt": "StudBot, a small black robot with glowing amber eyes",
+  "hello": "Hi, I'm StudBot, the Studex guide, and I'm an AI. Tell me what you're working on, and I'll answer or take you to the right mech.",
+  "about": "Studex Group's own guide",
+  "facts": [
+   [
+    "Studex Group was founded in 2016 and is based in Johannesburg, South Africa.",
+    "Studex profile"
+   ],
+   [
+    "Studex builds AI agents for small and medium businesses. That service is called Studex Super Agents.",
+    "Studex profile"
+   ],
+   [
+    "Studex also works in business-to-business commodity trading, through Studex Global Markets.",
+    "Studex profile"
+   ],
+   [
+    "A mech is a company's AI agent. It speaks for one company and answers only from that company's own information.",
+    "How this site works"
+   ],
+   [
+    "Red Armadillo can be spoken to here. It speaks for AI businesses led by women across Africa.",
+    "How this site works"
+   ],
+   [
+    "To get a mech for your own company, a person at Studex has to talk with you first.",
+    "How this site works"
+   ]
+  ],
+  "set": [
+   [
+    "mech.*(my|own|our)|get (a|my) mech|onboard",
+    "How do I get a mech for my company?",
+    "A person at Studex talks with you first, to learn what your company does and what your mech should know. Tell me your company's name and what you need, and I'll put it in your note."
+   ],
+   [
+    "what.*mech|how.*work",
+    "What is a mech?",
+    "A mech is a company's own AI agent. It speaks for one company, and it answers only from that company's information."
+   ],
+   [
+    "what.*studex|who.*studex|studex.*do|where",
+    "What does Studex do?",
+    "Studex builds AI agents for small and medium businesses, and it also trades commodities between businesses. It was founded in 2016, in Johannesburg."
+   ]
+  ]
+ },
+ {
+  "id": "armadillo",
+  "name": "Red Armadillo",
+  "role": "AI businesses led by women",
+  "img": "images/armadillo.jpg",
+  "alt": "A heavy armoured walking mech in deep red light",
+  "standin": true,
+  "hello": "Hi, I'm Red Armadillo, an AI made by Studex. I speak for our space for AI businesses led by women across Africa. What would you like to know?",
+  "about": "Studex Global Markets' space for AI businesses led by women",
+  "facts": [
+   [
+    "Red Armadillo is a virtual space from Studex Global Markets that promotes AI businesses led by women across Africa.",
+    "Red Armadillo website"
+   ],
+   [
+    "The space is open all year, not only on event days.",
+    "Red Armadillo website"
+   ],
+   [
+    "Each company gets its own private workspace, which is its mech. The founder is the pilot, and the mech waits for the founder's approval.",
+    "Red Armadillo website"
+   ],
+   [
+    "There is a Women in AI and Business golf day series, with fourballs, lunch, a talk about AI and an adults-only putting challenge with no cash prizes.",
+    "Red Armadillo website"
+   ],
+   [
+    "The golf days support a programme called Women's First 20.",
+    "Red Armadillo website"
+   ],
+   [
+    "No dates or venues have been announced. Registration opens soon.",
+    "Red Armadillo website"
+   ]
+  ],
+  "set": [
+   [
+    "golf|event|day",
+    "Tell me about the golf days",
+    "They're the Women in AI and Business golf days: fourballs, lunch, a talk about AI, and a putting challenge for adults. Dates and venues haven't been announced yet."
+   ],
+   [
+    "join|register|sign up|part",
+    "How can my company join?",
+    "Registration opens soon. Tell me your company's name and what it does, and it goes in your note for the team."
+   ],
+   [
+    "pilot|mech|workspace|work",
+    "What does my company get?",
+    "Your company gets its own private workspace, which is its mech. You're the pilot, and the mech waits for your approval."
+   ]
+  ]
+ }
+]

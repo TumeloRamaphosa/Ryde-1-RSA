@@ -30,6 +30,11 @@ Nothing merges, deploys, calls anyone or spends money without the owner's typed 
 | 7 | Outgoing calls through the phone bridge, only to clients who asked for a call | OpenClaw | AI disclosure and consent are spoken first; one approved test call |
 | 8 | New look, once the owner has chosen the style | Claude Code | Owner signs off screenshots |
 
+## Speaking mechs
+
+The current focus. Read `MECHS.md` first: it has the owner's decisions and the task list. Branch: `agent/claude/speaking-mechs`.
+Partner names, clearances and company facts are never written in this public repo. Ask Tumelo for the private project brief.
+
 ## Known gaps
 
 - A phone caller can refuse saving, but can only withdraw later by asking a person. The web pages have a delete button.

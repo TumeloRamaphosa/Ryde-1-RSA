@@ -6,6 +6,7 @@ Caller side (public, no sign-in):
   GET  /                             front page: StudBot runs the Hermes intake by voice
   GET  /call                         browser "phone": speak or type, hear the agent
   POST /api/call/start               {"name", "consent": true, "kind"?: "intake", "company"?} -> {"id", "token", "greeting"}
+  GET  /mech/<id>, /api/mechs        a company mech's page, and the mechs that are cleared to load
   POST /api/call/<id>/submit         {"token", "fields"} -> {"ok", "ref"} or {"errors"}  (intake only)
   POST /api/call/<id>/say            {"token", "text"} -> {"reply"} or {"waiting": true}
   GET  /api/call/<id>/poll           ?token=..&since=N -> {"turns", "status", "mode"}
@@ -53,6 +54,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import intake
+import mech
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
@@ -92,6 +94,8 @@ KOKORO_VOICE = os.environ.get("CALLCENTRE_KOKORO_VOICE", "bm_george")
 
 SESSION_TTL = 12 * 3600
 MAX_TEXT = 1000
+# Real company profiles live outside this public repo, in this folder on the host.
+MECHS_DIR = os.environ.get("CALLCENTRE_MECHS_DIR", "")
 MAX_TURNS = 80
 RESUME_WITHIN = 2 * 3600  # after a restart, a call this recent can carry on
 ASK_CONSENT = "May I save this call as text so our team can follow up? Please say yes or no."
@@ -323,7 +327,9 @@ def agent_status() -> list[dict]:
 # --------------------------------------------------------------------------- calls
 
 class CallStore:
-    def __init__(self, data_dir: Path, runners=None) -> None:
+    def __init__(self, data_dir: Path, runners=None, mechs=None) -> None:
+        self.mechs = mechs if mechs is not None else mech.load(
+            [ROOT / "mechs"] + ([Path(MECHS_DIR)] if MECHS_DIR else []))
         self.lock = threading.Lock()
         self.calls: dict[str, dict] = {}
         self.data_dir = data_dir
@@ -397,10 +403,12 @@ class CallStore:
                 call["ref"] = ref
         return call
 
-    def start(self, caller: str, agent: str = "", channel: str = "web", kind: str = "call", company: str = "") -> dict:
+    def start(self, caller: str, agent: str = "", channel: str = "web", kind: str = "call", company: str = "",
+              mech_id: str = "") -> dict:
         agent = agent or DEFAULT_AGENT
         cid = secrets.token_hex(6)
-        greeting = (intake.words(["hello", "q_goals"]) if kind == "intake" else
+        greeting = (self.mechs[mech_id].greeting if kind == "mech" else
+                    intake.words(["hello", "q_goals"]) if kind == "intake" else
                     f"Hello, you have reached {ORG}. I'm an AI assistant. {ASK_CONSENT}" if channel == "phone" else
                     f"Hello, you have reached {ORG}. I'm an AI assistant, and this call is saved as text "
                     "for our team. How can I help you today?")
@@ -409,7 +417,9 @@ class CallStore:
                 "ended": None, "turns": [], "kind": kind, "consent_at": time.time() if channel == "web" else None}
         if kind == "intake":
             call["intake"] = intake.new(caller, company)
-        self._add(call, "agent", greeting, agent="studbot" if kind == "intake" else agent)
+        if kind == "mech":
+            call.update(mech=mech_id, company=company[:120])
+        self._add(call, "agent", greeting, agent={"intake": "studbot", "mech": mech_id}.get(kind, agent))
         with self.lock:
             self.calls[cid] = call
             self._persist(call)
@@ -454,6 +464,31 @@ class CallStore:
             self._persist(call)
         return {"reply": reply, "ack": ack, "say": keys, "n": turn["n"], "intake": st}
 
+    def _mech_says(self, call: dict, text: str) -> dict:
+        """One turn with a company mech. An enquiry carries on as the normal intake, in the same conversation."""
+        m = self.mechs.get(call["mech"])
+        with self.lock:
+            self._add(call, "caller", text)
+            if call["mode"] == "human":
+                self._persist(call)
+                return {"waiting": True}
+            if not m:  # its profile was withdrawn while people were talking to it
+                out = {"reply": intake.words(["person"]), "say": ["person"], "do": "person", "fact": None}
+            else:
+                out = mech.turn(m, text, call.get("offered", False))
+            call["offered"] = out["do"] == "offer"
+            turn = self._add(call, "agent", out["reply"], agent=call["mech"], fact=out["fact"], source=out.get("source"))
+            if out["do"] in ("enquiry", "person"):
+                call.update(kind="intake", intake=intake.new(call["caller"], call["company"]))
+                call["intake"]["about"] = m.company if m else ""
+                if out["do"] == "person":
+                    call["intake"].update(person=True, done=True)
+                    call["mode"] = "human"
+                    self._add(call, "system", "The client asked for a person")
+            self._persist(call)
+        spoken = {"reply": out["reply"], "say": out["say"], "ack": "" if out["say"] else out["reply"], "n": turn["n"]}
+        return {**spoken, **({"intake": call["intake"]} if "intake" in call else {})}
+
     def submit(self, call: dict, raw: dict) -> dict:
         with self.lock:
             st = call["intake"]
@@ -496,6 +531,12 @@ class CallStore:
             if len(call["turns"]) >= MAX_TURNS:
                 raise ValueError("call is too long; please call again")
             return self._intake_says(call, text)
+        if call.get("kind") == "mech":
+            if call["status"] != "live":
+                raise ValueError("call has ended")
+            if len(call["turns"]) >= MAX_TURNS:
+                raise ValueError("call is too long; please call again")
+            return self._mech_says(call, text)
         with self.lock:
             if call["status"] != "live":
                 raise ValueError("call has ended")
@@ -550,6 +591,17 @@ class CallStore:
 
 # --------------------------------------------------------------------------- TTS
 
+def cached_synth(text: str, data_dir: Path, keep: bool) -> bytes:
+    """Approved mech lines are the same every time, so speak them once and keep the file. Never keep anything else."""
+    f = data_dir / "voice" / (hashlib.sha256(f"{KOKORO_VOICE}|{text}".encode()).hexdigest() + ".mp3")
+    if keep and f.exists():
+        return f.read_bytes()
+    audio = synth(text)
+    if keep and audio:
+        f.parent.mkdir(exist_ok=True)
+        f.write_bytes(audio)
+    return audio
+
 _kokoro = None
 _kokoro_lock = threading.Lock()
 
@@ -596,8 +648,20 @@ class App:
 
 
 # Exact list of public files, so a request path never reaches the file system.
-ASSETS = {"/static/app.css", "/static/studbot.jpg", "/static/voice/lines.json",
+ASSETS = {"/static/app.css", "/static/studbot.jpg", "/static/mech-placeholder.jpg", "/static/voice/lines.json",
           *(f"/static/voice/{k}.mp3" for k in intake.LINES)}
+
+
+def warm_voice(app: "App") -> None:
+    """Speak every approved mech line once in the background, so the first visitor doesn't wait for it."""
+    for m in list(app.store.mechs.values()):
+        for line in m.lines():
+            try:
+                cached_synth(line, app.store.data_dir, True)
+            except Exception as e:  # noqa: BLE001 - the words still show on screen
+                print(f"voice not ready: {e}", file=sys.stderr)
+                return
+    print("mech voices ready")
 
 
 def make_handler(app: App):
@@ -681,15 +745,19 @@ def make_handler(app: App):
                 return self._json(200, {"ok": True})
             if p == "/call":
                 return self._static("call.html")
-            if p == "/":
+            if p == "/" or (p.startswith("/mech/") and p[6:] in app.store.mechs):
                 return self._static("front.html")
+            if p == "/api/mechs":
+                return self._json(200, {"mechs": [m.public() for m in app.store.mechs.values()]})
             if p in ASSETS:
                 return self._static(p[len("/static/"):])
             if p.startswith("/api/call/") and p.endswith("/poll"):
                 call = self._caller_call(p.split("/")[3], q.get("token"))
                 if call:
                     since = int(q.get("since", 0) or 0)
-                    turns = [t for t in call["turns"] if t["n"] >= since and t["who"] != "system"]
+                    # callers never see which internal source an answer came from
+                    turns = [{k: t[k] for k in ("n", "who", "text", "at")} for t in call["turns"]
+                             if t["n"] >= since and t["who"] != "system"]
                     return self._json(200, {"turns": turns, "status": call["status"], "mode": call["mode"],
                                              "intake": call.get("intake")})
                 return None
@@ -782,10 +850,13 @@ def make_handler(app: App):
             if p == "/api/call/start":
                 if data.get("consent") is not True:
                     return self._json(400, {"error": "consent required"})
-                kind = "intake" if data.get("kind") == "intake" else "call"
+                kind = data.get("kind") if data.get("kind") in ("intake", "mech") else "call"
+                mech_id = str(data.get("mech", "")) if kind == "mech" else ""
+                if kind == "mech" and mech_id not in app.store.mechs:
+                    return self._json(404, {"error": "no such mech"})
                 agent = data.get("agent") if data.get("agent") in AGENTS else DEFAULT_AGENT
                 call = app.store.start(str(data.get("name", "")).strip(), agent, kind=kind,
-                                       company=str(data.get("company", "")).strip())
+                                       company=str(data.get("company", "")).strip(), mech_id=mech_id)
                 return self._json(200, {"id": call["id"], "token": call["token"], "greeting": call["turns"][0]["text"]})
             if p == "/api/tts":  # costs CPU, so only for someone on a live call
                 call = self._caller_call(str(data.get("id", "")), data.get("token"))
@@ -796,7 +867,9 @@ def make_handler(app: App):
                 if not text:
                     return self._json(400, {"error": "empty"})
                 try:
-                    audio = synth(text)
+                    m = app.store.mechs.get(call.get("mech", ""))
+                    fixed = bool(m) and text in m.lines()
+                    audio = cached_synth(text, app.store.data_dir, fixed)
                 except Exception:
                     audio = b""
                 return self._send(200, audio, "audio/mpeg") if audio else self._json(503, {"error": "no tts"})
@@ -895,6 +968,8 @@ def main(argv=None) -> int:
     app = App(dev_login=a.dev_login)
     srv = ThreadingHTTPServer((a.host, a.port), make_handler(app))
     print(f"command centre on http://{a.host}:{a.port}  (front page /, command centre /team, caller page /call)")
+    if KOKORO_MODEL and KOKORO_VOICES:
+        threading.Thread(target=warm_voice, args=(app,), daemon=True).start()
     srv.serve_forever()
     return 0
 
