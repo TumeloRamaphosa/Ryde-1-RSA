@@ -102,6 +102,26 @@ class IntakeRulesTest(unittest.TestCase):
             self.assertTrue(intake.WANTS_PERSON.search(t), t)
         self.assertTrue(intake.is_question("what does it cost"))
 
+    def test_matches_the_live_form_contract(self):
+        # Values the live /api/submit accepts, copied from its source (deployment of 11 November 2026).
+        allowed = {"build_types": {"website", "whatsapp_bot", "agents", "other"},
+                   "timeline": {"asap", "1_month", "1_3_months", "3_plus_months", "flexible"},
+                   "budget": {"under_1500", "1500_3000", "3000_5000", "5000_15000", "15000_plus", "unsure"},
+                   "tier": {"starter", "company", "agentic_rise", "custom", "unsure"},
+                   "payment_method": {"card", "instant_eft", "eft", "debit_order", "unsure"}}
+        self.assertEqual(set(intake.BUILD), allowed["build_types"])
+        self.assertEqual(set(intake.TIMELINE), allowed["timeline"])
+        self.assertEqual(set(intake.BUDGET), allowed["budget"])
+        f, e = intake.check({"name": "Test Client", "email": "test@example.com", "phone": "+27 00 000 0000", "country": "South Africa",
+                             "goals": "Answer faster", "requirements": "A stock tracker", "build": ["other"], "timeline": "asap", "budget": "unsure"})
+        self.assertEqual(e, {})
+        p = intake.form_payload(f)
+        for k, ok in allowed.items():
+            self.assertTrue(set(p[k] if isinstance(p[k], list) else [p[k]]) <= ok, k)
+        self.assertEqual(p["build_other"], "A stock tracker")  # the live form requires it with "other"
+        self.assertIs(p["popia_consent"], True)
+        self.assertIs(p["marketing_opt_in"], False)  # never assume it
+
     def test_model_sentence_is_kept_in_bounds(self):
         for bad in ("It costs R500.", "Would you like more?", "We guarantee it.", "x" * 300):
             self.assertEqual(intake.clean_ack(bad), "")

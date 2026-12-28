@@ -165,6 +165,15 @@ def check(raw: dict) -> tuple[dict, dict]:
     return f, e
 
 
+def form_payload(f: dict) -> dict:
+    """The body the live hermes-intake form's POST /api/submit expects. Nothing here sends it.
+    The conversation never asks for a tier or a payment method, so a person settles both later."""
+    return {**{k: f[k] for k in ("name", "company", "email", "phone", "country", "goals", "requirements", "timeline", "budget")},
+            "build_types": f["build"], "build_other": f["requirements"][:200] if "other" in f["build"] else "",
+            "tier": "unsure", "payment_method": "unsure", "popia_consent": True, "marketing_opt_in": False,
+            "voice_call_opt_in": False, "voice_call_time": "", "reference_links": "", "website_url_hp": "", "files": []}
+
+
 def notion_row(f: dict) -> dict:
     """The row the Mechs register would get. Basics only: the full interview waits for KYC clearance.
     Contact details and the client's answers stay with the call, and nothing here is sent to Notion."""

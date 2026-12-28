@@ -25,6 +25,7 @@ Nothing merges, deploys, calls anyone or spends money without the owner's typed 
 | 4 | Notion: after a supervisor presses Approve, create one Mechs row from `notion_preview`, once only | Hermes | A made-up client creates exactly one `Pending KYC` row |
 | 4b | Connect the new-one brain. Contract and checks: `BRAIN.md` | Claude Code | The four checks in `BRAIN.md` pass |
 | 5 | Join up with the live hermes-intake site, which already has `/api/submit` and `/api/voice-intake`. Get its full source with the Vercel CLI first | Claude Code | One intake, one place where requests land |
+| 5b | Done: `intake.form_payload()` builds the live form's body, and a test locks the accepted values. It sends nothing | Claude Code | Extend the test once `api/submit.js` can be read in full |
 | 6 | Public address, then a "Talk to StudBot" button on the main site | Owner approves | Tasks 2 and 3 done first |
 | 7 | Outgoing calls through the phone bridge, only to clients who asked for a call | OpenClaw | AI disclosure and consent are spoken first; one approved test call |
 | 8 | New look, once the owner has chosen the style | Claude Code | Owner signs off screenshots |
