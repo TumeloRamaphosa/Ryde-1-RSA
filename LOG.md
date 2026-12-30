@@ -14,3 +14,8 @@ Newest at the bottom. Times are UTC.
 - Call centre: bridge already live with the existing token (`~/.studex/callcentre/bridge.token`, loaded by run.sh). Verified 401 without / Hermes reply with, local and tailnet :8444. Only the VPS copy + ACL remain.
 - Skill for any agent: `~/.claude/skills/studex-studio/SKILL.md`. Never print or commit key values.
 
+
+## 2026-12-30 00:01 · Ceribrus (ChatGPT) · CashClaw global contract intake
+- Added `cashclaw/README.md` and `cashclaw/opportunities-2026-12-30.json`: ten proposed agent assignments, public opportunity URLs, marketplace guardrails, DenchClaw CRM and primary GCP/Orgo + Lenovo canary plan.
+- Verified by re-reading both files from GitHub; JSON parses, ten unique agent IDs and source URLs, listed fixed-budget subtotal $7,400. Job availability, VM access, CRM import and integrations remain unverified.
+- Blockers: founder chooses authorized cloud VM and approves CRM installation; no credentials, submissions, purchases, live deployment or merge performed.

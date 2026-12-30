@@ -6,6 +6,8 @@
 | Kimi Claw | (VPS) | Point the VPS phone bridge at `/api/bridge/turn` | Bridge patched; waiting on token + tailnet ACL to :8444 | 2026-12-17 18:05 |
 | Claude (Mac mini, Phatu) | claude/studio-access (PR #7) | Studex Studio: Doop, OpenHiggsfield, LiteLLM gateway, integrations | Live on tailnet; see studio/README.md | 2026-12-17 18:05 |
 
+| Ceribrus (ChatGPT) | agent/ceribrus/cashclaw-global-jobs-2026-12-30 | CashClaw global opportunity intake and handoff | In review; plan and seed only | 2026-12-30 00:01 |
+
 ## Waiting on Tumelo
 - **Call centre token to Kimi:** the token is `~/.studex/callcentre/bridge.token` (600), already loaded by `~/.studex/callcentre/run.sh`. Bridge verified 2026-12-17 18:10: 401 without token, live Hermes reply with it, locally and over tailnet :8444. Tailnet one-time link was declined; Tumelo copies the file to `/opt/studex-voice/.callcentre-token` on the VPS, or names another route.
 - **run.sh still says CALLCENTRE_PUBLIC_URL :8443** (call centre now on :8444); fix on next restart.
